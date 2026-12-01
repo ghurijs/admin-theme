@@ -1,25 +1,75 @@
 import { AdminSite, admin, defaultTheme, getAdminTheme, setAdminTheme, VERSION } from '@ghuri/admin'
 import { ImproperlyConfigured } from '@ghuri/core'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { ADMIN_THEME_CSS, ADMIN_THEME_CSS_FILE, AdminThemeConfig, adminTheme } from '../src/index'
-import { BASE_APPS, setupSite } from './helpers'
+import {
+  ADMIN_THEME_CSS,
+  ADMIN_THEME_CSS_FILE,
+  ADMIN_THEME_JS,
+  ADMIN_THEME_JS_FILE,
+  AdminThemeConfig,
+  adminTheme,
+  LUCIDE,
+} from '../src/index'
+import { APPS, BASE_APPS, setupSite } from './helpers'
 
 describe('adminTheme', () => {
-  it('is a complete theme that adds its stylesheet and keeps the default components', () => {
+  it('replaces every page component and adds its stylesheet and script', () => {
     expect(adminTheme.name).toBe('tailwind')
     expect(adminTheme.static[ADMIN_THEME_CSS_FILE]).toBe(ADMIN_THEME_CSS)
-    // Placeholder: every component and the default files still come from the default theme.
-    expect(adminTheme.Page).toBe(defaultTheme.Page)
-    expect(adminTheme.ChangeListPage).toBe(defaultTheme.ChangeListPage)
-    expect(adminTheme.static['admin.css']).toBe(defaultTheme.static['admin.css'])
+    expect(adminTheme.static[ADMIN_THEME_JS_FILE]).toBe(ADMIN_THEME_JS)
+    for (const key of [
+      'Page',
+      'Breadcrumbs',
+      'MessageList',
+      'AppList',
+      'IndexPage',
+      'AppIndexPage',
+      'LoginPage',
+      'LoggedOutPage',
+      'PasswordFormPage',
+      'PasswordChangeDonePage',
+      'MessagePage',
+      'DatabaseErrorPage',
+      'AutocompleteResults',
+      'ChangeListPage',
+      'ChangeFormPage',
+      'DeleteConfirmationPage',
+      'HistoryPage',
+      'Fieldset',
+      'InlineFormset',
+      'SubmitRow',
+      'Widget',
+      'ErrorList',
+    ] as const) {
+      expect(adminTheme[key], key).not.toBe(defaultTheme[key])
+    }
+    // The bulk-delete page is the default one, which renders this theme's DeleteConfirmationPage.
+    expect(adminTheme.DeleteSelectedConfirmationPage).toBe(defaultTheme.DeleteSelectedConfirmationPage)
+    // admin.js is kept (its hooks drive actions, inlines, slugs, autocomplete, searchable selects).
     expect(adminTheme.static['admin.js']).toBe(defaultTheme.static['admin.js'])
   })
 
-  it('embeds a compiled Tailwind v4 stylesheet with the design tokens', () => {
+  it('embeds a compiled Tailwind v4 stylesheet with the tokens and the hooks it styles', () => {
     expect(ADMIN_THEME_CSS).toMatch(/tailwindcss v4/)
-    expect(ADMIN_THEME_CSS).toContain('--ga-accent')
-    expect(ADMIN_THEME_CSS).toContain('--ga-radius')
-    expect(ADMIN_THEME_CSS).not.toContain('@import') // compiled, not source
+    expect(ADMIN_THEME_CSS).not.toContain('@import')
+    for (const token of ['--ga-accent', '--ga-radius', '--ga-sidebar-width', 'light-dark(']) {
+      expect(ADMIN_THEME_CSS).toContain(token)
+    }
+    for (const hook of [
+      '.select-search-toggle',
+      '.select-search-panel',
+      '.autocomplete-list',
+      '.icon-yes',
+      '.hidden',
+    ]) {
+      expect(ADMIN_THEME_CSS).toContain(hook)
+    }
+  })
+
+  it('ships a Lucide subset with its licence notice and no CDN', () => {
+    expect(Object.keys(LUCIDE).length).toBeGreaterThan(50)
+    expect(LUCIDE['file-text']).toMatch(/^<path /)
+    expect(ADMIN_THEME_CSS + ADMIN_THEME_JS).not.toMatch(/https?:\/\/(cdn|unpkg|fonts\.)/)
   })
 })
 
@@ -27,7 +77,7 @@ describe('AdminThemeConfig', () => {
   let s: Awaited<ReturnType<typeof setupSite>>
   beforeAll(async () => {
     setAdminTheme(null)
-    s = await setupSite([...BASE_APPS, AdminThemeConfig])
+    s = await setupSite([...APPS, AdminThemeConfig])
   })
   afterAll(async () => {
     await s?.db.teardown()
@@ -47,23 +97,29 @@ describe('AdminThemeConfig', () => {
     expect(own.getTheme()).toBe(defaultTheme)
   })
 
-  it('serves the stylesheet at <admin>/static/admin-theme.css', async () => {
-    const res = await s.client.get(`/admin/static/${ADMIN_THEME_CSS_FILE}`)
-    expect(res.status).toBe(200)
-    expect(res.headers.get('content-type')).toBe('text/css; charset=utf-8')
-    expect(await res.text()).toBe(ADMIN_THEME_CSS)
+  it('serves the stylesheet and the script', async () => {
+    const css = await s.client.get(`/admin/static/${ADMIN_THEME_CSS_FILE}`)
+    expect(css.status).toBe(200)
+    expect(css.headers.get('content-type')).toBe('text/css; charset=utf-8')
+    expect(await css.text()).toBe(ADMIN_THEME_CSS)
+    const js = await s.client.get(`/admin/static/${ADMIN_THEME_JS_FILE}`)
+    expect(js.headers.get('content-type')).toBe('text/javascript; charset=utf-8')
+    expect(await js.text()).toBe(ADMIN_THEME_JS)
     expect(admin.site.staticUrl(ADMIN_THEME_CSS_FILE)).toMatch(
       new RegExp(`^/admin/static/admin-theme\\.css\\?v=${VERSION}-`),
     )
-    // The default theme's files are still served.
     expect((await s.client.get('/admin/static/admin.js')).status).toBe(200)
   })
 
-  it('renders the admin through the installed theme', async () => {
+  it('links its assets (and admin.js, htmx) and not admin.css', async () => {
     await s.superuser()
-    const res = await s.client.get('/admin/')
-    expect(res.status).toBe(200)
-    expect(await res.text()).toContain('Site administration')
+    const { status, body } = await s.text('/admin/')
+    expect(status).toBe(200)
+    expect(body).toContain('/admin/static/admin-theme.css?v=')
+    expect(body).toContain('/admin/static/admin-theme.js?v=')
+    expect(body).toContain('/admin/static/admin.js')
+    expect(body).toContain('htmx')
+    expect(body).not.toContain('/admin/static/admin.css')
   })
 })
 
