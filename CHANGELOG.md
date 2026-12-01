@@ -1,6 +1,17 @@
 # Changelog
 
-## 0.1.0-alpha.0 (unreleased)
+## 0.1.0-alpha.1
+
+- Fixed: stacked fieldset cards on a change form touched each other; they keep a 24px gap again.
+- Fixed: checkboxes are drawn by the theme, so an empty one is outlined in dark mode instead of a filled grey
+  square.
+- Fixed, small screens:
+  - the parent breadcrumb shortens with an ellipsis so the current page always shows;
+  - changelist rows leave out empty values and say what a bare number counts ("3 comments");
+  - the bulk-action bar uses two rows, so the action select is no longer squeezed.
+- Fixed: the password change button sits on the right, like the save button on every other form.
+
+## 0.1.0-alpha.0
 
 - First release of the skin, built from the designs in `design/`.
 - **Shell:** a sidebar with icons, the `⌘K` model search, collapsible apps, "Show N more", pinned models, count
