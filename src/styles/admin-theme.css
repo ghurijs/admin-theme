@@ -118,6 +118,38 @@
     vertical-align: middle;
     cursor: pointer;
   }
+  /* Drawn, not native: the browser's dark-scheme checkbox is a filled grey square. */
+  input[type="checkbox"]:not([role="switch"]) {
+    appearance: none;
+    display: inline-grid;
+    flex-shrink: 0;
+    place-content: center;
+    border: 1.5px solid color-mix(in srgb, var(--ga-muted) 60%, transparent);
+    border-radius: 4px;
+    background: var(--ga-surface);
+  }
+  input[type="checkbox"]:not([role="switch"])::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: var(--ga-accent-contrast);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 5.2l2.4 2.4 4.6-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    transform: scale(0);
+  }
+  input[type="checkbox"]:not([role="switch"]):is(:checked, :indeterminate) {
+    border-color: var(--ga-accent);
+    background: var(--ga-accent);
+  }
+  input[type="checkbox"]:not([role="switch"]):is(:checked, :indeterminate)::after {
+    transform: scale(1);
+  }
+  input[type="checkbox"]:not([role="switch"]):indeterminate::after {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 5h6'/%3E%3C/svg%3E");
+  }
+  input[type="checkbox"]:not([role="switch"]):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
   summary {
     cursor: pointer;
     list-style: none;
@@ -1106,6 +1138,19 @@ a.ga-nav-section-label:hover {
   .ga-crumbs li.ga-crumb-far + li::before {
     display: none;
   }
+  /* The parent crumb gives way (with an ellipsis) so the current page always shows. */
+  .ga-crumbs li:not(:last-child) {
+    flex-shrink: 1;
+  }
+  .ga-crumbs li:not(:last-child) > a {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ga-crumbs li:last-child {
+    flex-shrink: 0;
+    max-width: 62%;
+  }
 }
 .ga-env {
   display: inline-flex;
@@ -1752,8 +1797,16 @@ a.ga-pg:hover {
     width: 22px;
     height: 22px;
   }
-  .ga-result-table tbody tr > td:not(.action-checkbox):not(:has(:is(.icon-yes, .icon-no, .icon-unknown))) ~ td:not(:has(:is(.icon-yes, .icon-no, .icon-unknown)))::before {
+  /* Empty values are left out, and a bare number says what it counts ("3 comments"). */
+  .ga-result-table tbody tr > td[data-empty] {
+    display: none;
+  }
+  .ga-result-table tbody tr > td:not(.action-checkbox):not([data-empty]):not(:has(:is(.icon-yes, .icon-no, .icon-unknown))) ~ td:not([data-empty]):not(:has(:is(.icon-yes, .icon-no, .icon-unknown)))::before {
     content: " · ";
+  }
+  .ga-result-table tbody tr > td[data-numeric][data-label]::after {
+    content: " " attr(data-label);
+    text-transform: lowercase;
   }
   .ga-result-table tbody tr > td:has(:is(.icon-yes, .icon-no, .icon-unknown)) {
     position: absolute;
@@ -1781,17 +1834,25 @@ a.ga-pg:hover {
   .ga-pager-row {
     padding: 14px 16px;
   }
+  /* Two rows: the count with "Clear selection", then the action select with Go. */
   .ga-bulk-count {
+    flex: 1;
     border-right: 0;
     padding-right: 0;
-    width: 100%;
+  }
+  .ga-bulk-clear {
+    order: 1;
   }
   .ga .ga-bulk-select {
     min-width: 0;
     width: 100%;
   }
   .ga-bulk-label {
-    flex: 1;
+    order: 2;
+    flex: 1 1 60%;
+  }
+  .ga-bulk > .ga-btn {
+    order: 3;
   }
 }
 
@@ -1799,9 +1860,11 @@ a.ga-pg:hover {
 .ga-form-page {
   max-width: 1200px;
 }
+/* Inline margins only: the vertical gap between cards comes from .ga-stack, which sits in the
+   components layer and would lose to an unlayered `margin: 0` here. */
 .ga-fieldset {
   padding: 0;
-  margin: 0;
+  margin-inline: 0;
 }
 .ga-fieldset-head {
   border-bottom: 1px solid var(--ga-border);
@@ -2103,6 +2166,9 @@ a.ga-pg:hover {
 .select-search {
   position: relative;
   display: block;
+  width: 100%;
+}
+.ga .select-search > .select-search-toggle {
   width: 100%;
 }
 .select-search > select {

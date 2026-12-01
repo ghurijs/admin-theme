@@ -342,10 +342,16 @@ function ResultsTable({ props }: { props: ChangeListPageProps }) {
                     </th>
                   )
                 }
+                const text =
+                  typeof cell.content === 'string' || typeof cell.content === 'number'
+                    ? String(cell.content)
+                    : null
                 return (
                   <td
                     class={`${cell.className}${cell.errors?.length ? ' errors' : ''}`}
                     data-label={header?.text}
+                    data-empty={text === '' || text === '-' ? '' : undefined}
+                    data-numeric={text !== null && /^-?\d+(\.\d+)?$/.test(text) ? '' : undefined}
                   >
                     {cell.content}
                     <ErrorList errors={cell.errors} />

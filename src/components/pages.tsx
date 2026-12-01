@@ -246,6 +246,7 @@ export function PasswordFormPage(p: PasswordFormPageProps) {
             </fieldset>
             <div class="submit-row ga-submit">
               <div class="ga-submit-inner">
+                <span class="flex-1"></span>
                 <button type="submit" class="default ga-btn ga-btn-primary ga-save">
                   {p.submitLabel}
                 </button>
