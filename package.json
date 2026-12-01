@@ -1,0 +1,80 @@
+{
+  "name": "@ghuri/admin-theme",
+  "version": "0.1.0-alpha.0",
+  "description": "A modern Tailwind skin for the Ghuri admin: sidebar layout, card tables, light and dark",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ghuri contributors",
+  "homepage": "https://github.com/ghurijs/admin-theme#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghurijs/admin-theme.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ghurijs/admin-theme/issues"
+  },
+  "keywords": [
+    "ghuri",
+    "django",
+    "admin",
+    "theme",
+    "tailwind",
+    "cloudflare",
+    "workers",
+    "hono"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:css": "tailwindcss -i src/styles/admin-theme.css -o .tailwind/admin-theme.css --minify && node scripts/embed-css.mjs",
+    "build": "npm run build:css && tsup",
+    "dev": "tsup --watch",
+    "pretest": "npm run build:css",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "pretypecheck": "npm run build:css",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check src test scripts",
+    "format": "biome format --write src test scripts"
+  },
+  "peerDependencies": {
+    "@ghuri/admin": "^0.1.0-alpha.1",
+    "@ghuri/core": "^0.1.0-alpha.0",
+    "hono": "^4.13.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.6",
+    "@ghuri/admin": "^0.1.0-alpha.1",
+    "@ghuri/auth": "^0.1.0-alpha.0",
+    "@ghuri/core": "^0.1.0-alpha.0",
+    "@ghuri/orm": "^0.1.0-alpha.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "better-sqlite3": "^13.1.1",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.0",
+    "tailwindcss": "^4.3.5",
+    "tsup": "^8.5.1",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "next"
+  }
+}

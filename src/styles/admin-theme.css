@@ -1,0 +1,26 @@
+/*
+ * @ghuri/admin-theme stylesheet (Tailwind CSS v4), compiled when the package is built (`npm run build:css`)
+ * and embedded as a string in src/generated/css.ts, so projects never run Tailwind and nothing is fetched
+ * from a CDN or the file system at runtime.
+ *
+ * PLACEHOLDER: the screens are being designed; until their components land, this file holds only Tailwind's
+ * base layer and the design tokens. Tailwind scans the theme's own sources for utility classes; add
+ * `@source` lines here as components are added.
+ *
+ * Branding: projects override the --ga-* variables from a stylesheet listed in ADMIN_ASSETS.css.
+ */
+@import "tailwindcss" source(none);
+@source "../components";
+
+:root {
+  color-scheme: light dark;
+  --ga-accent: #4f46e5;
+  --ga-accent-contrast: #ffffff;
+  --ga-radius: 0.5rem;
+}
+
+@theme inline {
+  --color-accent: var(--ga-accent);
+  --color-accent-contrast: var(--ga-accent-contrast);
+  --radius-ctl: var(--ga-radius);
+}
