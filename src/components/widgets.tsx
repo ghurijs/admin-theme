@@ -1,7 +1,14 @@
 // Form fragments: the widget wrapper, the file / image, JSON and Markdown widgets, and error lists.
 // Every widget keeps the real form control (same name, id and value as @ghuri/admin's widget), so forms post,
 // validate and work without JavaScript; admin-theme.js adds the pickers, editors and drop handling on top.
-import { defaultTheme, type ErrorListProps, type WidgetProps } from '@ghuri/admin'
+import {
+  defaultTheme,
+  type ErrorListProps,
+  fieldId,
+  POPUP_RESPONSE_MESSAGE,
+  type RelatedFieldWidgetWrapperProps,
+  type WidgetProps,
+} from '@ghuri/admin'
 import { Icon } from '../icons'
 import { markdownFields } from '../registry'
 import { themeSettings } from '../settings'
@@ -284,6 +291,94 @@ export function Widget(props: WidgetProps) {
   return (
     <div class={`ga-widget ga-widget-${kind}`}>
       <DefaultWidget {...props} />
+    </div>
+  )
+}
+
+function RelatedLink(p: {
+  kind: 'change' | 'add' | 'view'
+  id: string
+  href: string | null
+  template?: string | null
+  label: string
+  icon: string
+}) {
+  const drawer = p.kind !== 'view'
+  return (
+    <a
+      class={`ga-related-btn ga-related-${p.kind}`}
+      id={`${p.kind}_${p.id}`}
+      href={p.href ?? undefined}
+      data-ga-related-link={p.kind}
+      data-href-template={p.template ?? undefined}
+      data-ga-drawer={drawer ? '' : undefined}
+      target={drawer ? undefined : '_blank'}
+      rel={drawer ? undefined : 'noopener'}
+      aria-disabled={p.href ? undefined : 'true'}
+      title={p.label}
+      aria-label={p.label}
+    >
+      <Icon name={p.icon} class="size-4" />
+    </a>
+  )
+}
+
+/**
+ * Change / add / view buttons beside a foreign-key or many-to-many widget (pencil, plus, eye). Plain links to the
+ * related admin pages without JavaScript; admin-theme.js opens change and add in a side drawer holding the admin's
+ * popup form, then adds, renames or selects the option. Delete is not offered here (the frame shows three
+ * buttons); it stays on the related object's own page.
+ */
+export function RelatedFieldWidgetWrapper({
+  form,
+  field,
+  related,
+  changeUrl,
+  viewUrl,
+  children,
+}: RelatedFieldWidgetWrapperProps) {
+  const id = fieldId(form, field.name)
+  const vn = related.verboseName
+  const owner = String((form.model as any)?._meta?.verboseName ?? '')
+  const canChange = related.canChange && !related.multiple
+  const canView = related.canView && !related.multiple
+  if (!canChange && !related.canAdd && !canView) return <>{children}</>
+  return (
+    <div
+      class={`ga-related${related.multiple ? ' is-multiple' : ''}`}
+      data-ga-related
+      data-popup-query={related.popupQuery}
+      data-popup-message={POPUP_RESPONSE_MESSAGE}
+      data-model={vn}
+      data-field={field.label}
+      data-owner={owner}
+    >
+      <div class="ga-related-input">{children}</div>
+      <span class="ga-related-btns" role="group" aria-label={`${field.label}: related ${vn}`}>
+        {canChange ? (
+          <RelatedLink
+            kind="change"
+            id={id}
+            href={changeUrl}
+            template={related.changeUrlTemplate}
+            label={`Change the selected ${vn}`}
+            icon="pencil"
+          />
+        ) : null}
+        {related.canAdd ? (
+          <RelatedLink kind="add" id={id} href={related.addUrl} label={`Add another ${vn}`} icon="plus" />
+        ) : null}
+        {canView ? (
+          <RelatedLink
+            kind="view"
+            id={id}
+            href={viewUrl}
+            template={related.changeUrlTemplate}
+            label={`Open the selected ${vn}`}
+            icon="eye"
+          />
+        ) : null}
+      </span>
     </div>
   )
 }

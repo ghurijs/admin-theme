@@ -3653,3 +3653,235 @@ a.ga-pg:hover {
 .ga-picker-pop-time .ga-times {
   width: 100%;
 }
+
+/* ---- related-object buttons and the drawer ------------------------------------------------------- */
+.ga-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 10px;
+}
+.ga-related-input {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 600px;
+}
+.ga-related:not(.is-multiple) .ga-related-input {
+  max-width: 380px;
+}
+.ga-related-input .ga-widget > :is(select, .select-search) {
+  max-width: none;
+}
+.ga-related-btns {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: var(--ga-control-height);
+  overflow: hidden;
+  border: 1px solid var(--ga-input-border);
+  border-radius: var(--ga-radius);
+  background: var(--ga-surface);
+}
+.ga-related-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 100%;
+  color: var(--ga-fg-2);
+}
+.ga-related-btn + .ga-related-btn {
+  border-left: 1px solid var(--ga-border);
+}
+.ga-related-btn.ga-related-add {
+  color: var(--ga-accent-text);
+}
+a.ga-related-btn[href]:hover {
+  background: var(--ga-subtle);
+  color: var(--ga-fg);
+}
+.ga-related-btn[aria-disabled="true"] {
+  color: var(--ga-placeholder);
+  cursor: not-allowed;
+}
+.ga-related-btn:focus-visible {
+  outline-offset: -2px;
+}
+.ga-inline-table .ga-related-btns {
+  height: 36px;
+}
+.ga-drawer-open,
+.ga-drawer-open body {
+  overflow: hidden;
+}
+.ga-drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.ga-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(24 24 27 / 0.55);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.ga-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: min(560px, 100vw);
+  flex-direction: column;
+  border-left: 1px solid var(--ga-border);
+  background: var(--ga-surface);
+  box-shadow: var(--ga-shadow-pop);
+  transform: translateX(100%);
+  transition: transform 0.2s ease;
+}
+.ga-drawer-root.is-open .ga-drawer {
+  transform: none;
+}
+.ga-drawer-root.is-open .ga-drawer-backdrop {
+  opacity: 1;
+}
+@media (max-width: 39.99rem) {
+  .ga-drawer {
+    width: 100vw;
+    border-left: 0;
+  }
+}
+.ga-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 16px 24px;
+  border-bottom: 1px solid var(--ga-border);
+}
+.ga-drawer-title {
+  font-size: 18px;
+  font-weight: 650;
+}
+.ga-drawer-sub {
+  margin-top: 2px;
+  color: var(--ga-muted);
+  font-size: 13.5px;
+}
+.ga-drawer-x {
+  margin: -4px -6px 0 0;
+}
+.ga-drawer-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.ga-drawer-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--ga-surface);
+}
+.ga-drawer-loading {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  color: var(--ga-muted);
+}
+.ga-drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--ga-border);
+}
+/* the admin's popup page shown inside the drawer: no page title or save bar (the drawer has both) */
+.ga-in-drawer body {
+  background: var(--ga-surface);
+}
+.ga-in-drawer .ga-main {
+  padding: 20px 24px 32px;
+}
+.ga-in-drawer .ga-page-header,
+.ga-in-drawer .ga-submit,
+.ga-in-drawer .ga-tabs + .ga-tabpanel .ga-submit {
+  display: none !important;
+}
+.ga-in-drawer .ga-fieldset {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.ga-in-drawer .ga-fieldset .ga-row {
+  padding: 10px 0;
+  border: 0;
+}
+.ga-in-drawer .ga-field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ga-in-drawer .ga-label-cell {
+  padding-top: 0;
+}
+.ga-in-drawer .ga-field-toggle {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.ga-in-drawer .ga-field-toggle .ga-help-inline {
+  display: none;
+}
+.ga-in-drawer .ga-main:has(.ga-submit),
+.ga-in-drawer .ga-main:has(.ga-submit) > #content {
+  display: block;
+}
+.ga-toasts {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@media (min-width: 64rem) {
+  .ga-has-sidebar .ga-toasts {
+    left: calc(50% + var(--ga-sidebar-width) / 2);
+  }
+}
+.ga-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 12px 18px 12px 14px;
+  border-radius: var(--ga-radius-card);
+  background: light-dark(#18181b, #f4f4f5);
+  color: light-dark(#fafafa, #18181b);
+  box-shadow: var(--ga-shadow-pop);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.ga-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.ga-toast-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--ga-success);
+  color: light-dark(#fff, #052e16);
+}
+.ga-toast-icon svg {
+  width: 14px;
+  height: 14px;
+}
+body:has(.ga-submit) .ga-toasts {
+  bottom: 92px;
+}

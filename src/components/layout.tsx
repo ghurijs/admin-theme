@@ -789,7 +789,7 @@ export function Page(props: PageProps) {
     <html lang="en" dir="ltr">
       <Head ctx={ctx} title={props.title} extra={props.extraHead} />
       <body
-        class={`${bodyClass}${withSidebar ? ' ga-has-sidebar' : ''}${ctx.isPopup ? ' ga-popup' : ''}`}
+        class={`${bodyClass}${withSidebar ? ' ga-has-sidebar' : ''}${ctx.isPopup ? ' ga-popup popup' : ''}`}
         data-admin-utc-offset="0"
         data-ga-time-format={time.format}
         data-ga-time-step={String(time.step)}

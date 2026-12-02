@@ -204,7 +204,7 @@ const SHELL_JS = `
     if (d && d.matches && d.matches('details[data-ga-popover]') && d.open) closePopovers(d);
   }, true);
   document.addEventListener('click', function (e) {
-    if (!e.target.closest || !e.target.closest('details[data-ga-popover]')) closePopovers(null);
+    if (!e.target.closest || !e.target.closest('details[data-ga-popover], .ga-picker-pop')) closePopovers(null);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
@@ -380,6 +380,7 @@ const SHELL_JS = `
         }
       });
       box.addEventListener('mousedown', function (e) { if (e.target === box || e.target === chips) { e.preventDefault(); input.focus(); } });
+      select.addEventListener('change', function (e) { if (e.isTrusted || !box.contains(document.activeElement)) sync(); });
       sync();
     });
   }

@@ -16,7 +16,7 @@ import {
   PasswordChangeDonePage,
   PasswordFormPage,
 } from './components/pages'
-import { ErrorList, Widget } from './components/widgets'
+import { ErrorList, RelatedFieldWidgetWrapper, Widget } from './components/widgets'
 import { ADMIN_THEME_CSS } from './generated/css'
 import { ADMIN_THEME_JS } from './static/js'
 
@@ -55,6 +55,7 @@ export const adminTheme: AdminTheme = createTheme({
   SubmitRow,
   Widget,
   ErrorList,
+  RelatedFieldWidgetWrapper,
   static: {
     [CSS_FILE]: ADMIN_THEME_CSS,
     [JS_FILE]: ADMIN_THEME_JS,

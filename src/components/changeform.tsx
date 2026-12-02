@@ -9,6 +9,7 @@ import {
   CsrfInput,
   type FieldLineView,
   type FieldsetProps,
+  FieldWidget,
   fieldId,
   type InlineFormsetProps,
   type InlineFormView,
@@ -71,14 +72,13 @@ function FieldErrors({ ctx, f }: { ctx: AdminContext; f: EditableField }) {
 }
 
 function Control({ ctx, f }: { ctx: AdminContext; f: EditableField }) {
-  const { Widget } = ctx.theme
   const id = fieldId(f.form, f.field.name)
   const toggle = f.field.widget === 'checkbox'
   if (toggle) {
     return (
       <div class="ga-field-control">
         <div class="checkbox-row ga-toggle-row">
-          <Widget form={f.form} field={f.field} extraAttrs={controlAttrs(f, true)} />
+          <FieldWidget theme={ctx.theme} form={f.form} field={f.field} extraAttrs={controlAttrs(f, true)} />
           <Help id={`${id}_helptext`} text={f.helpText} inline />
         </div>
         <FieldErrors ctx={ctx} f={f} />
@@ -87,7 +87,7 @@ function Control({ ctx, f }: { ctx: AdminContext; f: EditableField }) {
   }
   return (
     <div class="ga-field-control">
-      <Widget form={f.form} field={f.field} extraAttrs={controlAttrs(f, false)} />
+      <FieldWidget theme={ctx.theme} form={f.form} field={f.field} extraAttrs={controlAttrs(f, false)} />
       <FieldErrors ctx={ctx} f={f} />
       <Help id={`${id}_helptext`} text={f.helpText} />
     </div>
@@ -276,7 +276,7 @@ function DeleteCell({ inline, f }: { inline: InlineView; f: InlineFormView }) {
 }
 
 function TabularRow({ ctx, inline, f }: { ctx: AdminContext; inline: InlineView; f: InlineFormView }) {
-  const { ErrorList, Widget } = ctx.theme
+  const { ErrorList } = ctx.theme
   const nonField = f.form.nonFieldErrors()
   const hasErrors = f.cells.some((c) => c.kind === 'field' && c.errors.length)
   const hasOriginal = !!(f.originalLabel || f.changeUrl)
@@ -325,7 +325,8 @@ function TabularRow({ ctx, inline, f }: { ctx: AdminContext; inline: InlineView;
             <td
               class={`field-${cell.name}${cell.field.isHidden ? ' hidden' : ''}${cell.errors.length ? ' errors' : ''} ga-td`}
             >
-              <Widget
+              <FieldWidget
+                theme={ctx.theme}
                 form={cell.form}
                 field={cell.field}
                 extraAttrs={{
