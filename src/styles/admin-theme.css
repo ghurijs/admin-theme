@@ -1961,7 +1961,7 @@ a.ga-pg:hover {
 .ga-widget > select[multiple] {
   max-width: 600px;
 }
-.ga-widget > :is(input.vIntegerField, input.vDateField, input.vTimeField, input.vDateTimeField) {
+.ga .ga-widget > :is(input.vIntegerField, input.vDateField, input.vTimeField, input.vDateTimeField) {
   max-width: 240px;
 }
 .ga-widget-select > :is(select, .select-search),
@@ -3970,7 +3970,7 @@ body:has(.ga-submit) .ga-toasts {
     top: 50%;
     right: 8px;
     width: auto;
-    transform: translateY(-50%);
+    margin-top: -22px; /* not a transform: it would re-anchor the fixed-position menu */
   }
   .ga-result-table tbody tr > td.ga-row-actions::before {
     content: none !important;

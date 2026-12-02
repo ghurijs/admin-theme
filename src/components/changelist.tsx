@@ -334,7 +334,7 @@ function MobileFilters({ props }: { props: ChangeListPageProps }) {
                 {f.form.hidden.map(([k, v]) => (
                   <input type="hidden" name={k} value={v} />
                 ))}
-                <div class="ga-filter-inputs is-row">
+                <div class="ga-filter-inputs">
                   {f.form.inputs.map((i) => (
                     <div class="ga-filter-input">
                       <label for={`gam${fi}-${i.name}`} class="ga-label block">
