@@ -385,6 +385,17 @@ const SHELL_JS = `
     });
   }
 
+  // A filter popover that would run past the right edge opens from the chip's right side instead
+  // (an active filter makes its chip wider and pushes the ones after it towards the edge).
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d || !d.open || !d.querySelector) return;
+    var m = d.querySelector('.ga-filter-menu');
+    if (!m) return;
+    m.classList.remove('ga-menu-end');
+    if (m.getBoundingClientRect().right > document.documentElement.clientWidth - 8) m.classList.add('ga-menu-end');
+  }, true);
+
   function init() {
     initScheme(); initDrawer(); initNavState(); initPins(); initNavSearch(); initTabs(); initForms(); initChips(document);
     updateSelection();
