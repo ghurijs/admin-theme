@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.2
+
+Requires `@ghuri/admin` 0.1.0-alpha.3.
 
 - **Theme toggle** in the top bar (light, dark, follow the system), kept in sync with the user menu; one cycling
   button on phones.
@@ -42,6 +44,8 @@
   The `ADMIN_THEME` maps remain the fallback. `markdownFields()` now takes the form (`{ model, modelAdmin }`)
   instead of the model, and `modelIcon()` / `tabsOption()` take a context with `site`.
 - Fixed: on phones the environment badge shrinks to its dot, so the breadcrumb keeps its room.
+- Fixed: a filter popover near the right edge of the page opens from its chip's right side, so it no longer runs
+  off screen when an active filter pushes it there.
 - Fixed: an empty filtered list said "Showing 0–-1 of 0"; number inputs no longer stretch to 600px.
 
 ## 0.1.0-alpha.1
