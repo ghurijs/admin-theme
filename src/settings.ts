@@ -2,6 +2,7 @@
 // theme cannot reach through a ModelAdmin class (see registry.ts).
 import type { AdminContext } from '@ghuri/admin'
 import { setting } from '@ghuri/core'
+import type { DashboardSetting, DashboardWidget } from './dashboard'
 
 /** A sidebar count: a plain number, or a number with a tone (`attention` amber, `danger` red pill). */
 export type SidebarBadge =
@@ -44,6 +45,32 @@ export interface AdminThemeSettings {
   ICONS?: Record<string, string>
   /** Change-form tabs by `app_label.model_name`, for admins on sites other than `admin.site`. */
   TABS?: Record<string, TabsOption>
+  /** Clock of the time and date-time pickers: `'12h'` (default, "2:30 PM") or `'24h'` ("14:30"). */
+  TIME_FORMAT?: '12h' | '24h'
+  /** Minutes between the times the pickers list (default 30). Typed times need not be on the list. */
+  TIME_STEP_MINUTES?: number
+  /**
+   * Long-text fields edited as Markdown, by `app_label.model_name` (`{ 'blog.post': ['body'] }`), for admins the
+   * theme cannot reach through a `markdown` list on the ModelAdmin (admins on sites other than `admin.site`).
+   */
+  MARKDOWN?: Record<string, string[]>
+  /**
+   * Widgets of the index page (stat cards, charts, tables, recent actions, quick links), each fed by an async
+   * function given the chosen period. Unset: the index stays the app and model list.
+   */
+  DASHBOARD?: DashboardSetting | DashboardWidget[]
+}
+
+/** The picker settings, validated. */
+export function timeSettings(s: AdminThemeSettings = themeSettings()): {
+  format: '12h' | '24h'
+  step: number
+} {
+  const step = Math.floor(Number(s.TIME_STEP_MINUTES))
+  return {
+    format: s.TIME_FORMAT === '24h' ? '24h' : '12h',
+    step: step >= 1 && step <= 720 ? step : 30,
+  }
 }
 
 /** The `ADMIN_THEME` setting (empty when unset or outside a configured app). */

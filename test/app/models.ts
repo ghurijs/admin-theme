@@ -2,14 +2,18 @@ import {
   BooleanField,
   CASCADE,
   CharField,
+  DateField,
   DateTimeField,
   ForeignKey,
+  JSONField,
   type Manager,
   ManyToManyField,
   Model,
   SlugField,
   TextField,
+  TimeField,
 } from '@ghuri/orm'
+import { FileField, ImageField } from '@ghuri/storage'
 
 export class Tag extends Model({ name: new CharField({ maxLength: 50 }) }) {
   declare static objects: Manager<Tag>
@@ -42,5 +46,23 @@ export class Comment extends Model({
   declare static objects: Manager<Comment>
   override toString() {
     return `Comment by ${this.author}`
+  }
+}
+
+/** Every widget the theme enhances: date, time, date-time, JSON, image, file and a Markdown text. */
+export class Event extends Model({
+  title: new CharField({ maxLength: 100 }),
+  day: new DateField({ null: true, blank: true }),
+  opensAt: new TimeField({ null: true, blank: true }),
+  startsAt: new DateTimeField({ null: true, blank: true }),
+  data: new JSONField({ null: true, blank: true }),
+  poster: new ImageField({ uploadTo: 'posters/', blank: true }),
+  handout: new FileField({ uploadTo: 'handouts/', blank: true, accept: '.pdf,image/*' }),
+  notes: new TextField({ blank: true }),
+  summary: new TextField({ blank: true }),
+}) {
+  declare static objects: Manager<Event>
+  override toString() {
+    return this.title
   }
 }

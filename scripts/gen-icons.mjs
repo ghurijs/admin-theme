@@ -141,6 +141,26 @@ const NAMES = [
   'code',
   'terminal',
   'log-in',
+  // round 1-2 widgets, dashboard and actions
+  'upload',
+  'refresh-cw',
+  'braces',
+  'italic',
+  'quote',
+  'copy',
+  'trending-up',
+  'trending-down',
+  'rocket',
+  'send',
+  'archive',
+  'download',
+  'circle-x',
+  'table',
+  'chart-line',
+  'chart-column',
+  'list-ordered',
+  'calendar-range',
+  'sliders-horizontal',
 ]
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;')

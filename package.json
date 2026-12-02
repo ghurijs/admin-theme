@@ -63,6 +63,7 @@
     "@ghuri/auth": "^0.1.0-alpha.0",
     "@ghuri/core": "^0.1.0-alpha.0",
     "@ghuri/orm": "^0.1.0-alpha.0",
+    "@ghuri/storage": "^0.1.0-alpha.0",
     "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^24.0.0",
     "better-sqlite3": "^13.1.1",

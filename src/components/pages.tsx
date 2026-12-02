@@ -16,21 +16,33 @@ import {
   type PasswordFormPageProps,
 } from '@ghuri/admin'
 import type { Child } from 'hono/jsx'
+import { Dashboard, dashboardSetting, RecentList } from '../dashboard'
 import { Icon } from '../icons'
+import { themeSettings } from '../settings'
 import { displayName, initial, PageHeader } from './layout'
-
-const ACTION_META = {
-  addlink: { label: 'Added', verb: 'added', tone: 'success' },
-  changelink: { label: 'Changed', verb: 'changed', tone: 'warning' },
-  deletelink: { label: 'Deleted', verb: 'deleted', tone: 'danger' },
-} as const
 
 export function IndexPage({ ctx, recent }: IndexPageProps) {
   const { Page, AppList } = ctx.theme
+  const greeting = `Welcome back, ${displayName(ctx)}`
+  const dash = dashboardSetting(themeSettings().DASHBOARD)
+  if (dash) {
+    return (
+      <Page ctx={ctx} title={ctx.indexTitle} heading={null} bodyClass="dashboard">
+        <div class="ga-page">
+          <Dashboard ctx={ctx} recent={recent} setting={dash} greeting={greeting} />
+          {dash.showApps ? (
+            <div id="content-main" class="mt-6">
+              <AppList apps={ctx.availableApps} />
+            </div>
+          ) : null}
+        </div>
+      </Page>
+    )
+  }
   return (
     <Page ctx={ctx} title={ctx.indexTitle} heading={null} bodyClass="dashboard">
       <div class="ga-page">
-        <PageHeader title={ctx.indexTitle} subtitle={`Welcome back, ${displayName(ctx)}`} />
+        <PageHeader title={ctx.indexTitle} subtitle={greeting} />
         <div class="ga-index-grid">
           <div id="content-main">
             <AppList apps={ctx.availableApps} />
@@ -43,35 +55,7 @@ export function IndexPage({ ctx, recent }: IndexPageProps) {
                 </h2>
                 <span class="text-sm text-muted">My actions</span>
               </header>
-              {recent.length ? (
-                <ul class="actionlist ga-rows">
-                  {recent.map((a) => {
-                    const meta = ACTION_META[a.className] ?? ACTION_META.changelink
-                    return (
-                      <li class={`${a.className} ga-recent`}>
-                        <span class={`ga-dot ga-dot-${meta.tone}`} aria-hidden="true"></span>
-                        <div class="min-w-0">
-                          <p class={`truncate${a.className === 'deletelink' ? ' text-muted' : ' text-fg'}`}>
-                            <span class="sr-only">{meta.label}: </span>
-                            {a.url ? (
-                              <a href={a.url} class="hover:text-accent-text">
-                                {a.repr}
-                              </a>
-                            ) : (
-                              a.repr
-                            )}
-                          </p>
-                          <p class="truncate text-[13px] text-muted">
-                            {a.contentType || 'Unknown content'} · {meta.verb}
-                          </p>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              ) : (
-                <p class="ga-empty py-10">None available</p>
-              )}
+              <RecentList recent={recent} />
             </section>
           </aside>
         </div>

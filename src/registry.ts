@@ -30,3 +30,19 @@ export function modelKey(model: unknown, fallbackApp = '', fallbackName = ''): s
   const name = meta?.modelName ?? fallbackName.toLowerCase()
   return `${app}.${name}`
 }
+
+/**
+ * Fields of `model` edited as Markdown: the `markdown` list of its ModelAdmin on the default `admin.site`, else
+ * `ADMIN_THEME.MARKDOWN['app_label.model_name']`. Widgets get no AdminContext, so the site cannot be checked here.
+ */
+export function markdownFields(model: unknown, settingsMap?: Record<string, string[]>): string[] {
+  let fromAdmin: unknown
+  try {
+    fromAdmin = site.isRegistered(model) ? (site.getModelAdmin(model) as any)?.markdown : undefined
+  } catch {
+    fromAdmin = undefined
+  }
+  if (Array.isArray(fromAdmin)) return fromAdmin.map(String)
+  const fromSettings = settingsMap?.[modelKey(model)]
+  return Array.isArray(fromSettings) ? fromSettings.map(String) : []
+}

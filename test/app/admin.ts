@@ -1,5 +1,5 @@
 import { admin, ModelAdmin, TabularInline } from '@ghuri/admin'
-import { Comment, Post, Tag } from './models'
+import { Comment, Event, Post, Tag } from './models'
 import { Brand, Category, Collection, Gadget, Offer, Order, Product, Review, Warehouse } from './shop'
 
 export class CommentInline extends TabularInline<Comment> {
@@ -33,3 +33,9 @@ admin.site.register(Post, PostAdmin)
 admin.site.register(Comment, CommentAdmin)
 admin.site.register(Tag)
 admin.site.register([Brand, Category, Collection, Offer, Order, Product, Review, Warehouse, Gadget])
+
+export class EventAdmin extends ModelAdmin<Event> {
+  /** Read by @ghuri/admin-theme: edit `notes` as Markdown. */
+  markdown = ['notes']
+}
+admin.site.register(Event, EventAdmin)

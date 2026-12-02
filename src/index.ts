@@ -1,6 +1,29 @@
 // @ghuri/admin-theme — a modern Tailwind skin for @ghuri/admin. Workers-safe: the stylesheet is compiled when
 // the package is built and shipped as a string; icons are inline SVG; nothing touches the file system or a CDN.
 export { AdminThemeConfig } from './app'
+export { acceptHint, humanSize } from './components/widgets'
+export {
+  Chart,
+  type ChartData,
+  type ChartWidget,
+  Dashboard,
+  type DashboardPeriod,
+  type DashboardQuery,
+  type DashboardSetting,
+  type DashboardSpan,
+  type DashboardWidget,
+  DEFAULT_PERIODS,
+  dashboardSetting,
+  type LinksWidget,
+  type QuickLink,
+  type RecentActionsWidget,
+  resolvePeriod,
+  type StatData,
+  type StatWidget,
+  type TableCell,
+  type TableData,
+  type TableWidget,
+} from './dashboard'
 export { ADMIN_THEME_CSS } from './generated/css'
 export {
   APP_ICON_GUESSES,
@@ -12,6 +35,7 @@ export {
   MODEL_ICON_GUESSES,
   modelIcon,
 } from './icons'
+export { markdownFields } from './registry'
 export {
   type AdminThemeSettings,
   type EnvironmentColor,
@@ -19,7 +43,9 @@ export {
   type TabSpec,
   type TabsOption,
   themeSettings,
+  timeSettings,
 } from './settings'
 export { ADMIN_THEME_JS } from './static/js'
+export { ADMIN_THEME_LIB } from './static/lib'
 export { type ResolvedTab, resolveTabs, tabsOption } from './tabs'
 export { ADMIN_THEME_CSS_FILE, ADMIN_THEME_JS_FILE, adminTheme } from './theme'
