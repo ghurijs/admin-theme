@@ -256,7 +256,7 @@ export const ADMIN_THEME_WIDGETS_JS = `
           else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(active); }
         });
         times.appendChild(list);
-        setTimeout(function () { setActive(active); var a = items[active]; if (a) list.scrollTop = a.offsetTop - list.clientHeight / 2 + a.offsetHeight / 2; }, 0);
+        setTimeout(function () { setActive(active); var a = items[active]; if (a) list.scrollTop = a.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - list.clientHeight / 2 + a.offsetHeight / 2; }, 0);
         return list;
       }
       function link(label, cls, fn) { var b = el('button', cls, label); b.type = 'button'; b.addEventListener('click', fn); foot.appendChild(b); return b; }

@@ -117,7 +117,7 @@ describe('the ADMIN_THEME setting', () => {
   it('shows the environment badge', async () => {
     themeSetting.ENVIRONMENT = 'Staging'
     expect((await s.text('/admin/')).body).toMatch(
-      /<span class="ga-env ga-env-amber"><span class="ga-env-dot"[^>]*><\/span>Staging<\/span>/,
+      /<span title="Staging" class="ga-env ga-env-amber"><span class="ga-env-dot"[^>]*><\/span><span class="ga-env-label">Staging<\/span><\/span>/,
     )
     themeSetting.ENVIRONMENT = { label: 'Production', color: 'red' }
     expect((await s.text('/admin/')).body).toContain('class="ga-env ga-env-red"')

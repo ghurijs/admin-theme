@@ -569,11 +569,12 @@ function EnvBadge() {
   if (!env) return null
   return (
     <span
+      title={env.label}
       class={`ga-env${env.tone ? ` ga-env-${env.tone}` : ''}`}
       style={env.tone ? undefined : `--ga-env:${env.color}`}
     >
       <span class="ga-env-dot" aria-hidden="true"></span>
-      {env.label}
+      <span class="ga-env-label">{env.label}</span>
     </span>
   )
 }

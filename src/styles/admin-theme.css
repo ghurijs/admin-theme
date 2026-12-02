@@ -3633,3 +3633,23 @@ a.ga-pg:hover {
 .ga-dash-recent-actions .ga-recent {
   padding: 12px 24px;
 }
+
+/* phones: the environment badge keeps its colour and dot, the label goes to screen readers only */
+@media (max-width: 39.99rem) {
+  .ga-env {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+  .ga-env-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.ga-picker-pop-time .ga-times {
+  width: 100%;
+}
