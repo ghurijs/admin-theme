@@ -14,10 +14,12 @@ import {
   type InlineFormsetProps,
   type InlineFormView,
   type InlineView,
+  type ObjectAction,
   type SubmitRowProps,
 } from '@ghuri/admin'
 import { Icon } from '../icons'
 import { fieldsetHasErrors, resolveTabs, tabsOption } from '../tabs'
+import { ActionIcon } from './changelist'
 import { cap, PageHeader } from './layout'
 
 type EditableField = Extract<AdminFieldView, { kind: 'field' }>
@@ -506,7 +508,8 @@ export function SubmitRow({ row }: SubmitRowProps) {
     row.showSaveAndAddAnother ? { name: '_addanother', label: 'Save and add another' } : null,
     row.showSaveAndContinue ? { name: '_continue', label: 'Save and continue editing' } : null,
   ].filter(Boolean) as Array<{ name: string; label: string }>
-  const hasMore = secondary.length > 0 || row.deleteUrl || row.closeUrl
+  const actions = row.actions ?? []
+  const hasMore = secondary.length > 0 || actions.length > 0 || row.deleteUrl || row.closeUrl
   return (
     <div class="submit-row ga-submit">
       <div class="ga-submit-inner">
@@ -521,6 +524,18 @@ export function SubmitRow({ row }: SubmitRowProps) {
         {secondary.map((b) => (
           <button type="submit" value={b.label} class="ga-btn ga-btn-secondary max-sm:hidden" name={b.name}>
             {b.label}
+          </button>
+        ))}
+        {actions.map((a) => (
+          <button
+            type="submit"
+            name="_submit_action"
+            value={a.name}
+            class={`ga-btn ${a.primary ? 'ga-btn-accent-outline' : 'ga-btn-secondary'} ga-submit-action max-sm:hidden`}
+            data-confirm={a.confirm ?? undefined}
+          >
+            <ActionIcon name={a.icon} />
+            {a.description}
           </button>
         ))}
         <span class="flex-1 max-sm:hidden" />
@@ -545,6 +560,17 @@ export function SubmitRow({ row }: SubmitRowProps) {
                   {b.label}
                 </button>
               ))}
+              {actions.map((a) => (
+                <button
+                  type="submit"
+                  name="_submit_action"
+                  value={a.name}
+                  class="ga-menu-item"
+                  data-confirm={a.confirm ?? undefined}
+                >
+                  {a.description}
+                </button>
+              ))}
               {row.closeUrl ? (
                 <a href={row.closeUrl} class="ga-menu-item">
                   Close
@@ -565,6 +591,79 @@ export function SubmitRow({ row }: SubmitRowProps) {
 }
 
 // ---- page -------------------------------------------------------------------------------------------
+
+/** One detail action: a small POST form (its own CSRF token), so it runs without touching the change form. */
+function DetailActionForm({ ctx, a, menu }: { ctx: AdminContext; a: ObjectAction; menu?: boolean }) {
+  return (
+    <form method="post" action={a.url ?? ''} class="object-action">
+      <CsrfInput token={ctx.csrfToken} />
+      <button
+        type="submit"
+        class={menu ? 'ga-menu-item' : `ga-btn ${a.primary ? 'ga-btn-primary' : 'ga-btn-secondary'}`}
+        data-confirm={a.confirm ?? undefined}
+      >
+        <ActionIcon name={a.icon} />
+        {a.description}
+      </button>
+    </form>
+  )
+}
+
+/**
+ * The change form's header tools: the primary detail action (filled) and at most one more as buttons, then
+ * History; further actions and "View on site" go into a three-dot menu.
+ */
+function HeaderTools({ ctx, props }: { ctx: AdminContext; props: ChangeFormPageProps }) {
+  const actions = [...(props.detailActions ?? [])].sort((a, b) => Number(b.primary) - Number(a.primary))
+  const shown = actions.slice(0, 2)
+  const overflow = actions.slice(2)
+  const siteInMenu = overflow.length > 0 && !!props.viewOnSiteUrl
+  return (
+    <ul class="object-tools ga-object-tools">
+      {shown.map((a) => (
+        <li>
+          <DetailActionForm ctx={ctx} a={a} />
+        </li>
+      ))}
+      {props.objectToolsExtra}
+      {props.historyUrl ? (
+        <li>
+          <a href={props.historyUrl} class="historylink ga-btn ga-btn-secondary">
+            History
+          </a>
+        </li>
+      ) : null}
+      {props.viewOnSiteUrl && !siteInMenu ? (
+        <li>
+          <a href={props.viewOnSiteUrl} class="viewsitelink ga-btn ga-btn-secondary">
+            View on site
+            <Icon name="external-link" class="size-3.5" />
+          </a>
+        </li>
+      ) : null}
+      {overflow.length ? (
+        <li>
+          <details class="ga-header-menu" data-ga-popover>
+            <summary class="ga-btn ga-btn-secondary ga-btn-square" aria-label="More actions">
+              <Icon name="ellipsis" class="size-5" />
+            </summary>
+            <div class="ga-popover ga-header-menu-list">
+              {overflow.map((a) => (
+                <DetailActionForm ctx={ctx} a={a} menu />
+              ))}
+              {siteInMenu ? (
+                <a href={props.viewOnSiteUrl ?? ''} class="viewsitelink ga-menu-item">
+                  <Icon name="external-link" class="size-4" />
+                  View on site
+                </a>
+              ) : null}
+            </div>
+          </details>
+        </li>
+      ) : null}
+    </ul>
+  )
+}
 
 function TabList({ tabs }: { tabs: ReturnType<typeof resolveTabs> }) {
   const initial = tabs.find((t) => t.hasErrors) ?? tabs[0]
@@ -597,7 +696,8 @@ function TabList({ tabs }: { tabs: ReturnType<typeof resolveTabs> }) {
 export function ChangeFormPage(props: ChangeFormPageProps) {
   const { ctx } = props
   const { Page, ErrorList, Fieldset, InlineFormset, SubmitRow } = ctx.theme
-  const hasTools = props.historyUrl || props.viewOnSiteUrl || props.objectToolsExtra
+  const hasTools =
+    props.historyUrl || props.viewOnSiteUrl || props.objectToolsExtra || props.detailActions?.length
   const option = tabsOption(ctx, props.currentModel)
   const tabs = option ? resolveTabs(option, props.fieldsets, props.inlines) : []
   const heading = props.subtitle || props.title
@@ -639,28 +739,7 @@ export function ChangeFormPage(props: ChangeFormPageProps) {
               </span>
             )
           }
-          actions={
-            hasTools ? (
-              <ul class="object-tools ga-object-tools">
-                {props.objectToolsExtra}
-                {props.historyUrl ? (
-                  <li>
-                    <a href={props.historyUrl} class="historylink ga-btn ga-btn-secondary">
-                      History
-                    </a>
-                  </li>
-                ) : null}
-                {props.viewOnSiteUrl ? (
-                  <li>
-                    <a href={props.viewOnSiteUrl} class="viewsitelink ga-btn ga-btn-secondary">
-                      View on site
-                      <Icon name="external-link" class="size-3.5" />
-                    </a>
-                  </li>
-                ) : null}
-              </ul>
-            ) : null
-          }
+          actions={hasTools ? <HeaderTools ctx={ctx} props={props} /> : null}
         />
         <div id="content-main">
           <form

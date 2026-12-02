@@ -86,6 +86,8 @@ describe('pickers', () => {
         data: '{"a": 1}',
         notes: '',
         summary: '',
+        seats: '0',
+        kind: 'talk',
         _save: 'Save',
       },
     })
@@ -163,6 +165,8 @@ describe('JSON fields', () => {
         data: '{"a": }',
         notes: '',
         summary: '',
+        seats: '0',
+        kind: 'talk',
         _save: 'Save',
       },
     })

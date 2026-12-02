@@ -5,6 +5,7 @@ import {
   DateField,
   DateTimeField,
   ForeignKey,
+  IntegerField,
   JSONField,
   type Manager,
   ManyToManyField,
@@ -60,6 +61,17 @@ export class Event extends Model({
   handout: new FileField({ uploadTo: 'handouts/', blank: true, accept: '.pdf,image/*' }),
   notes: new TextField({ blank: true }),
   summary: new TextField({ blank: true }),
+  seats: new IntegerField({ default: 0 }),
+  kind: new CharField({
+    maxLength: 10,
+    default: 'talk',
+    choices: [
+      ['talk', 'Talk'],
+      ['workshop', 'Workshop'],
+      ['meetup', 'Meetup'],
+    ],
+  }),
+  live: new BooleanField({ default: false }),
 }) {
   declare static objects: Manager<Event>
   override toString() {

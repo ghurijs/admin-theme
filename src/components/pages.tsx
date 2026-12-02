@@ -1,6 +1,7 @@
 // Site pages: index, app index, login / logged out, password forms, message and error pages, delete
 // confirmations, history and the autocomplete fragment.
 import {
+  type ActionConfirmationPageProps,
   type AppIndexPageProps,
   type AutocompleteResultsProps,
   CsrfInput,
@@ -19,7 +20,7 @@ import type { Child } from 'hono/jsx'
 import { Dashboard, dashboardSetting, RecentList } from '../dashboard'
 import { Icon } from '../icons'
 import { themeSettings } from '../settings'
-import { displayName, initial, PageHeader } from './layout'
+import { cap, displayName, initial, PageHeader } from './layout'
 
 export function IndexPage({ ctx, recent }: IndexPageProps) {
   const { Page, AppList } = ctx.theme
@@ -530,6 +531,44 @@ export function HistoryPage({
               </p>
             )}
           </div>
+        </div>
+      </div>
+    </Page>
+  )
+}
+
+/** Confirmation of a row or detail action that asks first (shown when JavaScript did not confirm already). */
+export function ActionConfirmationPage(p: ActionConfirmationPageProps) {
+  const { Page } = p.ctx.theme
+  return (
+    <Page
+      ctx={p.ctx}
+      title={p.title}
+      heading={null}
+      bodyClass={p.bodyClass}
+      breadcrumbs={p.breadcrumbs}
+      navSidebar
+      currentModel={p.currentModel}
+    >
+      <div class="ga-page action-confirmation max-w-3xl">
+        <PageHeader title={`${p.action.description}?`} subtitle={`${cap(p.objectName)} “${p.objectRepr}”`} />
+        <div class="ga-card">
+          <div class="ga-alert ga-alert-warning ga-alert-flush" role="alert">
+            <Icon name="triangle-exclamation-point" class="ga-alert-icon" />
+            <p>{p.action.confirm}</p>
+          </div>
+          <form method="post" action={p.formAction} class="ga-card-foot">
+            <CsrfInput token={p.ctx.csrfToken} />
+            {p.hidden.map(([k, v]) => (
+              <input type="hidden" name={k} value={v} />
+            ))}
+            <a href={p.cancelUrl} class="button cancel-link ga-btn ga-btn-secondary">
+              No, take me back
+            </a>
+            <button type="submit" class="ga-btn ga-btn-primary">
+              Yes, run it
+            </button>
+          </form>
         </div>
       </div>
     </Page>

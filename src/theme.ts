@@ -4,6 +4,7 @@ import { ChangeFormPage, Fieldset, InlineFormset, SubmitRow } from './components
 import { ChangeListPage } from './components/changelist'
 import { AppList, Breadcrumbs, CSS_FILE, JS_FILE, MessageList, Page } from './components/layout'
 import {
+  ActionConfirmationPage,
   AppIndexPage,
   AutocompleteResults,
   DatabaseErrorPage,
@@ -50,6 +51,7 @@ export const adminTheme: AdminTheme = createTheme({
   ChangeFormPage,
   DeleteConfirmationPage,
   HistoryPage,
+  ActionConfirmationPage,
   Fieldset,
   InlineFormset,
   SubmitRow,

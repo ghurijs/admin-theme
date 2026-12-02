@@ -1,4 +1,13 @@
-import { admin, ModelAdmin, TabularInline } from '@ghuri/admin'
+import {
+  action,
+  admin,
+  DateRangeFilter,
+  ModelAdmin,
+  MultipleChoicesFilter,
+  NumericRangeFilter,
+  TabularInline,
+} from '@ghuri/admin'
+import type { Context } from 'hono'
 import { Comment, Event, Post, Tag } from './models'
 import { Brand, Category, Collection, Gadget, Offer, Order, Product, Review, Warehouse } from './shop'
 
@@ -37,5 +46,32 @@ admin.site.register([Brand, Category, Collection, Offer, Order, Product, Review,
 export class EventAdmin extends ModelAdmin<Event> {
   /** Read by @ghuri/admin-theme: edit `notes` as Markdown. */
   markdown = ['notes']
+  override listDisplay = ['title', 'kind', 'seats', 'live']
+  override listFilter: any = [
+    ['day', DateRangeFilter],
+    ['seats', NumericRangeFilter],
+    ['kind', MultipleChoicesFilter],
+    'live',
+  ]
+  actionsRow = ['goLive', 'duplicate', 'cancel']
+  actionsDetail = ['goLive', 'remind', 'duplicate', 'cancel']
+  actionsSubmitLine = ['saveAndLive']
+
+  @action({ description: 'Go live', primary: true, icon: 'rocket' })
+  async goLive(c: Context, id: string) {
+    await Event.objects.filter({ pk: id }).update({ live: true })
+    await this.messageUser(c, 'Live now.')
+  }
+  @action({ description: 'Send reminder', icon: 'send', confirm: 'Email everyone?' })
+  async remind(_c: Context, _id: string) {}
+  @action({ description: 'Duplicate', icon: 'not-an-icon' })
+  async duplicate(_c: Context, _id: string) {}
+  @action({ description: 'Cancel event', confirm: true })
+  async cancel(_c: Context, _id: string) {}
+  @action({ description: 'Save and go live' })
+  async saveAndLive(_c: Context, obj: Event) {
+    ;(obj as any).live = true
+    await obj.save()
+  }
 }
 admin.site.register(Event, EventAdmin)

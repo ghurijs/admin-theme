@@ -613,6 +613,43 @@ export const ADMIN_THEME_WIDGETS_JS = `
     });
   }
 
+  // ---- row menus: the table scrolls sideways, so its menus are placed fixed over the page -------------
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d.matches || !d.matches('.ga-row-menu') || !d.open) return;
+    var list = d.querySelector('.ga-row-menu-list'), r = d.querySelector('summary').getBoundingClientRect();
+    list.style.position = 'fixed';
+    list.style.right = 'auto';
+    var h = list.offsetHeight, w = list.offsetWidth;
+    var top = r.bottom + 4 + h > window.innerHeight && r.top > h + 4 ? r.top - h - 4 : r.bottom + 4;
+    list.style.top = top + 'px';
+    list.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+  }, true);
+  window.addEventListener('scroll', function () { $('.ga-row-menu[open]').forEach(function (d) { d.open = false; }); }, { passive: true });
+
+  // ---- multiple-choice filters: narrow the options as you type ------------------------------------
+  document.addEventListener('input', function (e) {
+    var input = e.target;
+    if (!input.matches || !input.matches('[data-ga-filter-search]')) return;
+    var q = input.value.trim().toLowerCase(), form = input.closest('form');
+    $('.ga-filter-option', form).forEach(function (o) { o.hidden = q !== '' && (o.getAttribute('data-label') || '').indexOf(q) === -1; });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-ga-filter-search]')) e.preventDefault();
+  });
+  // Range filters: leave empty bounds out of the URL (?views__lte=5, not ?views__gte=&views__lte=5).
+  function dropEmpty(form) {
+    $('.ga-filter-inputs input[name]', form).forEach(function (i) { if (!i.value.trim()) { i.disabled = true; setTimeout(function () { i.disabled = false; }, 0); } });
+  }
+  document.addEventListener('submit', function (e) { if (e.target.matches && e.target.matches('.ga-filter-form')) dropEmpty(e.target); }, true);
+  document.addEventListener('htmx:configRequest', function (e) {
+    var form = e.detail && e.detail.elt && e.detail.elt.closest && e.detail.elt.closest('.ga-filter-form');
+    if (!form) return;
+    $('.ga-filter-inputs input[name]', form).forEach(function (i) {
+      if (!i.value.trim() && e.detail.parameters) { if (e.detail.parameters.delete) e.detail.parameters.delete(i.name); else delete e.detail.parameters[i.name]; }
+    });
+  });
+
   // ---- wiring: enhance on load and whenever the admin adds markup (inline rows, htmx swaps, drawers) ------
   function enhance(root) {
     if (!root || !root.querySelectorAll) return;
