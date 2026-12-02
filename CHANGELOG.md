@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+- **Theme toggle** in the top bar (light, dark, follow the system), kept in sync with the user menu; one cycling
+  button on phones.
+- **Date, time and date-time pickers** over the admin's real inputs:
+  - a calendar with month arrows and a month and year list, and a time list;
+  - Today / Now, Clear, and Done for date-times;
+  - loose typing (`1430`, `2:30p`, `Dec 15`) and full keyboard navigation;
+  - values posted in the admin's formats, with date-times labelled UTC.
+  - New settings: `ADMIN_THEME.TIME_FORMAT` (`'12h'` / `'24h'`) and `ADMIN_THEME.TIME_STEP_MINUTES`.
+- **File and image fields:** a card with thumbnail, dimensions, size, Replace and Remove (the admin's clear box); a
+  drop zone with the allowed types; a selected-file row.
+- **JSON fields:** line numbers, a validity badge naming the line, Format and Copy. Invalid JSON blocks the save in
+  the browser.
+- **Markdown**, opt-in per field with a `markdown` list on the `ModelAdmin` (or `ADMIN_THEME.MARKDOWN`): toolbar,
+  Write / Preview, word count, ⌘B / ⌘I / ⌘K. The preview renderer escapes HTML first and allows only safe URLs.
+- **Dashboard** from `ADMIN_THEME.DASHBOARD`:
+  - widgets: stat cards with a trend or an attention flag, bar and line charts as inline SVG (with a comparison
+    series and a data table for screen readers), tables, recent actions and quick links;
+  - a period selector passed to each widget;
+  - a widget that fails shows its own error state.
+- Fixed: on phones the environment badge shrinks to its dot, so the breadcrumb keeps its room.
+
 ## 0.1.0-alpha.1
 
 - Fixed: stacked fieldset cards on a change form touched each other; they keep a 24px gap again.

@@ -62,6 +62,10 @@ ADMIN_THEME: {
   },
   ICONS: { shop: 'shopping-bag', 'shop.order': 'receipt' },          // see "Icons" below
   TABS: { 'shop.order': true },                                      // see "Tabs" below
+  TIME_FORMAT: '24h',                     // pickers: '12h' (default, "2:30 PM") or '24h' ("14:30")
+  TIME_STEP_MINUTES: 15,                  // times listed by the pickers (default 30); any time can be typed
+  MARKDOWN: { 'shop.product': ['description'] },                      // see "Form widgets" below
+  DASHBOARD: { widgets: [/* … */] },                                  // see "Dashboard" below
 }
 ```
 
@@ -89,6 +93,78 @@ a Lucide name from that subset (`LUCIDE` lists them) or a raw `<svg …>` string
 
 The `ModelAdmin` property works for admins registered on the default `admin.site`. Admins on other `AdminSite`
 instances use the settings map (see "Limits" below).
+
+## Form widgets
+
+Every widget keeps the admin's real form control (same name and value), so forms post, validate and work without
+JavaScript. With JavaScript:
+
+- **Dates, times and date-times** get pickers. A calendar has month arrows, and its title opens a month and year
+  list. Times come in a list of `TIME_STEP_MINUTES` slots. Today / Now, Clear, and Done (for date-times) sit in the
+  footer.
+  - The field stays typeable and reads loose input: `Dec 15`, `15/12/2026`, `tomorrow`, `1430`, `2:30p`, `noon`.
+  - Arrow keys move by day, PageUp / PageDown by month (with Shift, by year), Home / End to the week's ends, Esc
+    closes.
+  - Values are posted exactly as the admin formats them: `YYYY-MM-DD`, `HH:MM`, and `YYYY-MM-DDTHH:MM` in UTC.
+    Date-time fields show a UTC label. Text that cannot be read is posted as typed, so the server reports it.
+- **File and image fields** show the stored file as a card: a thumbnail for images, the name, dimensions and
+  size, and "Open original". **Replace** opens the file chooser. **Remove** is the admin's own "clear" checkbox,
+  drawn as a button, and the card says the file goes on save. An empty field is a drop zone listing the allowed
+  types (from the field's `accept`). A chosen or dropped file shows its name and size.
+- **JSON fields** get line numbers, a badge (Valid JSON / Invalid JSON · line N / Empty), Format and Copy.
+  - Invalid JSON blocks the save on the client: the form switches to the field's tab and puts the cursor on the
+    error.
+  - The server still validates every post.
+- **Markdown** is opt-in per field. Add a `markdown` list to the `ModelAdmin`, or use `ADMIN_THEME.MARKDOWN` for
+  admins on other sites:
+
+  ```ts
+  class PostAdmin extends ModelAdmin<Post> {
+    markdown = ['body']
+  }
+  ```
+
+  The field gets a toolbar (heading, bold, italic, link, list, quote, code, image), Write / Preview tabs, a word
+  count, and the shortcuts ⌘B / ⌘I / ⌘K (Ctrl on Windows and Linux). The text is stored as plain Markdown.
+  The preview is rendered in the browser by a small renderer that escapes all HTML first. Links and images keep
+  only `http(s)`, `mailto` and relative URLs; `javascript:` and `data:` URLs become `#`.
+
+## Dashboard
+
+With `ADMIN_THEME.DASHBOARD` set, the index page becomes a dashboard built from your widgets. A period selector
+(last 7, 30 or 90 days by default; `?period=` in the URL) is passed to every widget's function:
+
+```ts
+DASHBOARD: {
+  widgets: [
+    { type: 'stat', title: 'Orders', async data({ period }) {
+        const now = await Order.objects.filter({ createdAt__gte: period.start }).count()
+        const before = await Order.objects.filter({ createdAt__gte: period.previousStart, createdAt__lt: period.previousEnd }).count()
+        return { value: now, trend: before ? ((now - before) / before) * 100 : null, href: '/admin/shop/order/' }
+    } },
+    { type: 'stat', title: 'Pending reviews', data: async () => ({ value: 7, attention: true }) },
+    { type: 'chart', title: 'Orders per day', kind: 'bar', async data({ period }) {
+        return { labels: ['Nov 19', /* … */], series: [{ label: 'This period', values: [/* … */] }, { label: 'Previous', values: [/* … */] }] }
+    } },
+    { type: 'recent-actions', limit: 5 },
+    { type: 'links', links: [{ label: 'Add product', href: '/admin/shop/product/add/', icon: 'plus' }] },
+    { type: 'table', title: 'Top products', data: async () => ({ columns: ['Product', 'Sold'], rows: [[{ text: 'Mug', href: '…' }, 42]] }) },
+  ],
+  periods: [{ key: '7d', label: 'Last 7 days', days: 7 } /* … */], // optional
+  defaultPeriod: '30d', // optional
+  showApps: false,      // also list the apps under the widgets
+}
+```
+
+- **Stat cards** take an optional `trend` (percent against the previous period), `invertTrend` (when a fall is
+  good news), `attention` (`true` or your own label), `hint` and `href`.
+- **Charts** are drawn as inline SVG; no chart library is loaded. A second series is drawn as the comparison. Each
+  chart has an accessible summary and a data table for screen readers.
+- **Sizes:** widgets sit in a 12-column grid. `span` is `quarter`, `third`, `half`, `two-thirds` or `full`, and
+  `rows` sets the height (a chart covers 2 rows, so two side widgets stack beside it).
+- **Errors:** a widget whose function throws shows its own error state; the rest of the page renders. The error
+  text is shown only with `DEBUG`.
+- Without `DASHBOARD`, the index stays the app and model list.
 
 ## Tabs
 
@@ -124,6 +200,8 @@ class OrderAdmin extends ModelAdmin<Order> {
     remembered. A long app shows its first six models plus "Show N more", always keeping the current model visible.
   - The pin control keeps models in a "Pinned" section at the top.
   - Below 1024px the sidebar becomes a drawer.
+- **Theme toggle:** sun, moon and monitor buttons in the top bar (light, dark, follow the system), in sync with the
+  switch in the user menu. On phones they collapse into one button that cycles.
 - **User menu:** at the foot of the sidebar. It holds Change password, Log out, and a Light / Dark / Auto switch.
   Auto follows `prefers-color-scheme`.
 - **Changelist:**
@@ -168,7 +246,13 @@ The bulk-delete confirmation is `@ghuri/admin`'s default component, which render
 - Icons: `Icon`, `LUCIDE`, `modelIcon`, `appIcon`, `guessModelIcon`, `MODEL_ICON_GUESSES`, `APP_ICON_GUESSES`,
   `FALLBACK_ICON`.
 - Tabs: `resolveTabs`, `tabsOption`, and the types `TabSpec`, `TabsOption`, `ResolvedTab`.
-- Settings: `themeSettings()`, and the types `AdminThemeSettings`, `SidebarBadge`, `EnvironmentColor`.
+- Settings: `themeSettings()`, `timeSettings()`, and the types `AdminThemeSettings`, `SidebarBadge`,
+  `EnvironmentColor`.
+- Widgets: `markdownFields`, `humanSize`, `acceptHint`, and `ADMIN_THEME_LIB` (the browser helpers for date maths,
+  parsing, Markdown and JSON, as served inside `admin-theme.js`).
+- Dashboard: `Dashboard`, `Chart`, `dashboardSetting`, `resolvePeriod`, `DEFAULT_PERIODS`, and the widget and data
+  types (`DashboardSetting`, `DashboardWidget`, `StatWidget`, `ChartWidget`, `TableWidget`, `RecentActionsWidget`,
+  `LinksWidget`, `DashboardQuery`, `DashboardPeriod`, …).
 
 ## Limits
 
