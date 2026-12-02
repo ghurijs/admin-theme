@@ -21,7 +21,20 @@
     series and a data table for screen readers), tables, recent actions and quick links;
   - a period selector passed to each widget;
   - a widget that fails shows its own error state.
+- **Related objects** (with `@ghuri/admin`'s related-object links):
+  - pencil, plus and eye buttons beside foreign-key and many-to-many fields, as plain links without JavaScript;
+  - change and add open the admin's popup form in a side drawer (dimmed page, Esc / Cancel ask before
+    discarding, errors inside, full screen on phones);
+  - saving updates the plain select, the searchable select or the tag chips, with a confirmation toast.
+- **Single-object actions:**
+  - row actions as a three-dot menu plus one quick action on hover;
+  - change-form actions with the primary one filled and an overflow menu;
+  - submit-line actions in the save bar;
+  - a themed confirmation page for actions that ask first.
+- **Range and multiple-choice filters:** date ranges (presets plus From / To pickers), numeric ranges and
+  searchable multiple choice, as chips with popovers and inside the phone Filters panel.
 - Fixed: on phones the environment badge shrinks to its dot, so the breadcrumb keeps its room.
+- Fixed: an empty filtered list said "Showing 0–-1 of 0"; number inputs no longer stretch to 600px.
 
 ## 0.1.0-alpha.1
 

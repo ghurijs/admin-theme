@@ -7,7 +7,8 @@ its Django look as the default. This package is opt-in.
 | | |
 |---|---|
 | ![Changelist](docs/screenshots/changelist-light.png) | ![Change form](docs/screenshots/change-form-error-light.png) |
-| ![Index, dark](docs/screenshots/index-dark.png) | ![Mobile changelist](docs/screenshots/mobile-changelist-light.png) |
+| ![Dashboard, dark](docs/screenshots/dashboard-dark.png) | ![Related object in a drawer](docs/screenshots/related-drawer-light.png) |
+| ![Date range filter](docs/screenshots/filter-date-range-light.png) | ![Date and time picker](docs/screenshots/datetime-picker-light.png) |
 
 More in [`docs/screenshots/`](docs/screenshots/). The design source is [`design/`](design/): an OpenPencil file,
 `admin-theme.fig`, plus 2× PNG exports of its frames.
@@ -166,6 +167,36 @@ DASHBOARD: {
   text is shown only with `DEBUG`.
 - Without `DASHBOARD`, the index stays the app and model list.
 
+## Related objects, actions and filters
+
+These build on `@ghuri/admin`'s related-object links, single-object actions and range / multiple-choice filters.
+All of them work without JavaScript as plain links and forms.
+
+- **Related objects.** Beside a foreign-key select sit three buttons: pencil (change the selected object), plus
+  (add one) and eye (open it in a new tab). A many-to-many field gets only plus. Each button appears only with
+  the matching permission; pencil and eye are disabled while nothing is selected.
+  - Pencil and plus open the admin's popup form in a side drawer: the page is dimmed, Esc and Cancel ask before
+    discarding typed changes, errors show inside the drawer, and on phones it fills the screen.
+  - On save, the option is added and selected, renamed or removed in the plain select, the searchable select or
+    the tag chips, and a toast confirms it.
+  - The drawer frames the admin, so set `X_FRAME_OPTIONS: 'SAMEORIGIN'` in settings (the default `'DENY'` makes
+    the theme fall back to a popup window).
+- **Row actions** (`actionsRow`): a three-dot menu on every row with Change and each action, plus one quick action
+  on hover (the `primary` one, else the first). On phones the menu sits at the end of each row.
+- **Change-form actions** (`actionsDetail`): the `primary` action is filled, one more sits beside it, then History;
+  further actions and "View on site" go into a three-dot menu. `actionsSubmitLine` actions are buttons in the save
+  bar (behind "More actions" on phones).
+- **Confirmation.** Actions with `confirm` ask in the browser first. Without JavaScript the admin answers with a
+  confirmation page, which the theme styles.
+- **Action icons.** An action's `icon` is drawn when it names one of the theme's icons.
+- **Filters** (`DateRangeFilter`, `NumericRangeFilter`, `MultipleChoicesFilter`, `MultipleRelatedFilter`) open from
+  their chip in the toolbar:
+  - a date range shows presets beside From / To date pickers;
+  - a numeric range shows At least / At most;
+  - multiple choice shows a searchable checkbox list with counts.
+  The chip says what is set ("Dec 1 – Dec 15", "≥ 100", or a count), with a clear button. On phones the same
+  forms sit in the Filters panel. Applying a filter updates the list in place, like the other filters.
+
 ## Tabs
 
 Change forms stay as stacked cards unless an admin opts in:
@@ -231,10 +262,14 @@ Every page and fragment of the theme API is themed:
 - the password change pages, message and database-error pages;
 - the changelist, change form (fieldsets, tabular and stacked inlines, widgets, errors and the save bar),
   delete confirmation and history;
-- the autocomplete results.
+- the autocomplete results;
+- related-object buttons beside foreign-key and many-to-many fields (`RelatedFieldWidgetWrapper`);
+- the confirmation of single-object actions (`ActionConfirmationPage`).
 
-The bulk-delete confirmation is `@ghuri/admin`'s default component, which renders through this theme's
-`DeleteConfirmationPage`.
+Two slots keep `@ghuri/admin`'s default component:
+
+- the bulk-delete confirmation, which renders through this theme's `DeleteConfirmationPage`;
+- `PopupResponsePage`, the tiny page that reports a saved popup back to the drawer.
 
 ## API
 
@@ -261,8 +296,8 @@ These come from the current theme API of `@ghuri/admin`:
 - **The `ModelAdmin` for a page.** Components receive `AdminContext`, which carries the site name but not the
   `AdminSite`. The skin can therefore reach a `ModelAdmin` only through the default `admin.site.getModelAdmin()`.
   For other sites, the `icon` and `tabs` properties fall back to `ADMIN_THEME.ICONS` and `ADMIN_THEME.TABS`.
-- **"Add related" links.** There is no "+ Add user" link beside foreign-key selects. `@ghuri/admin` does not
-  render add-related popups.
+- **Markdown fields.** Widgets get no `AdminContext`, so the `markdown` list is read from the model's admin on
+  `admin.site` whichever site renders the form.
 
 ## Development
 
