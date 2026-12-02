@@ -1,4 +1,4 @@
-import { setAdminTheme } from '@ghuri/admin'
+import { admin, setAdminTheme } from '@ghuri/admin'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { filterValueLabel, shortDate } from '../src/components/changelist'
 import { AdminThemeConfig } from '../src/index'
@@ -40,6 +40,35 @@ describe('row actions', () => {
     expect(body).toMatch(
       /formaction="[^"]+\/actions\/cancel\/\?_from=row" formmethod="post" formnovalidate="" class="ga-menu-item" data-confirm="Are you sure you want to run “Cancel event”\?"/,
     )
+  })
+
+  it('end the menu with a red Delete, after a divider, linking to the delete page', async () => {
+    const { body } = await s.text('/admin/blog/event/')
+    const menu = body.match(
+      new RegExp(
+        `formaction="/admin/blog/event/${event.pk}/actions/cancel/[^"]*"(?:(?!</details>).)*</details>`,
+        's',
+      ),
+    )![0]
+    expect(menu).toMatch(
+      new RegExp(
+        `<div class="ga-menu-sep" role="separator"></div><a href="/admin/blog/event/${event.pk}/delete/(\\?[^"]*)?" class="ga-menu-item ga-menu-danger"><svg[^>]*>(?:(?!</svg>).)*</svg>Delete</a></div></details>$`,
+        's',
+      ),
+    )
+  })
+
+  it('leave Delete out when the user may not delete the row', async () => {
+    const ma = admin.site.getModelAdmin(Event) as any
+    ma.hasDeletePermission = async () => false
+    try {
+      const { body } = await s.text('/admin/blog/event/')
+      expect(body).toContain('class="ga-row-menu"')
+      expect(body).not.toContain('ga-menu-sep')
+      expect(body).not.toMatch(/\/delete\/[^"]*" class="ga-menu-item ga-menu-danger"/)
+    } finally {
+      delete ma.hasDeletePermission
+    }
   })
 
   it('run through the changelist form (CSRF included) and land back on the list', async () => {

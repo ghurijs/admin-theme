@@ -1,7 +1,7 @@
 // @ghuri/admin-theme — a modern Tailwind skin for @ghuri/admin. Workers-safe: the stylesheet is compiled when
 // the package is built and shipped as a string; icons are inline SVG; nothing touches the file system or a CDN.
 export { AdminThemeConfig } from './app'
-export { acceptHint, humanSize } from './components/widgets'
+export { acceptHint, fileLimitsHint, humanSize } from './components/widgets'
 export {
   Chart,
   type ChartData,

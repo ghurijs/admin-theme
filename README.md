@@ -92,8 +92,8 @@ a Lucide name from that subset (`LUCIDE` lists them) or a raw `<svg …>` string
   3. a guess from the label;
   4. a folder.
 
-The `ModelAdmin` property works for admins registered on the default `admin.site`. Admins on other `AdminSite`
-instances use the settings map (see "Limits" below).
+The `ModelAdmin` property is read from the admin registered on the site rendering the page, so it works on any
+`AdminSite`, not only the default `admin.site`. The settings map covers models without one.
 
 ## Form widgets
 
@@ -111,13 +111,15 @@ JavaScript. With JavaScript:
 - **File and image fields** show the stored file as a card: a thumbnail for images, the name, dimensions and
   size, and "Open original". **Replace** opens the file chooser. **Remove** is the admin's own "clear" checkbox,
   drawn as a button, and the card says the file goes on save. An empty field is a drop zone listing the allowed
-  types (from the field's `accept`). A chosen or dropped file shows its name and size.
+  types: the extensions of the field's `FileExtensionValidator`s, else its `accept` types. A limit the field does
+  not declare is left out, and so is a size: fields declare none. A chosen or dropped file shows its name and
+  size, and is uploaded when the form is saved (there is no progress bar: a plain form post reports none).
 - **JSON fields** get line numbers, a badge (Valid JSON / Invalid JSON · line N / Empty), Format and Copy.
   - Invalid JSON blocks the save on the client: the form switches to the field's tab and puts the cursor on the
     error.
   - The server still validates every post.
-- **Markdown** is opt-in per field. Add a `markdown` list to the `ModelAdmin`, or use `ADMIN_THEME.MARKDOWN` for
-  admins on other sites:
+- **Markdown** is opt-in per field. Add a `markdown` list to the `ModelAdmin` (or the inline admin), on whichever
+  site renders the form, or use `ADMIN_THEME.MARKDOWN['app_label.model_name']`:
 
   ```ts
   class PostAdmin extends ModelAdmin<Post> {
@@ -182,7 +184,8 @@ All of them work without JavaScript as plain links and forms.
   - The drawer frames the admin, so set `X_FRAME_OPTIONS: 'SAMEORIGIN'` in settings (the default `'DENY'` makes
     the theme fall back to a popup window).
 - **Row actions** (`actionsRow`): a three-dot menu on every row with Change and each action, plus one quick action
-  on hover (the `primary` one, else the first). On phones the menu sits at the end of each row.
+  on hover (the `primary` one, else the first). When the user may delete the row, a red Delete follows a divider
+  and opens the admin's delete confirmation page. On phones the menu sits at the end of each row.
 - **Change-form actions** (`actionsDetail`): the `primary` action is filled, one more sits beside it, then History;
   further actions and "View on site" go into a three-dot menu. `actionsSubmitLine` actions are buttons in the save
   bar (behind "More actions" on phones).
@@ -218,7 +221,8 @@ class OrderAdmin extends ModelAdmin<Order> {
 - An inline's tab shows its row count.
 - All tabs belong to the one form and submit together.
 - Without JavaScript, every panel is shown.
-- For admins on other sites, use `ADMIN_THEME.TABS['app_label.model_name']`.
+- The `tabs` property is read from the admin on the site rendering the page. `ADMIN_THEME.TABS['app_label.model_name']`
+  covers models whose admin has none.
 
 ## In the browser
 
@@ -283,7 +287,7 @@ Two slots keep `@ghuri/admin`'s default component:
 - Tabs: `resolveTabs`, `tabsOption`, and the types `TabSpec`, `TabsOption`, `ResolvedTab`.
 - Settings: `themeSettings()`, `timeSettings()`, and the types `AdminThemeSettings`, `SidebarBadge`,
   `EnvironmentColor`.
-- Widgets: `markdownFields`, `humanSize`, `acceptHint`, and `ADMIN_THEME_LIB` (the browser helpers for date maths,
+- Widgets: `markdownFields`, `humanSize`, `acceptHint`, `fileLimitsHint`, and `ADMIN_THEME_LIB` (the browser helpers for date maths,
   parsing, Markdown and JSON, as served inside `admin-theme.js`).
 - Dashboard: `Dashboard`, `Chart`, `dashboardSetting`, `resolvePeriod`, `DEFAULT_PERIODS`, and the widget and data
   types (`DashboardSetting`, `DashboardWidget`, `StatWidget`, `ChartWidget`, `TableWidget`, `RecentActionsWidget`,
@@ -291,13 +295,8 @@ Two slots keep `@ghuri/admin`'s default component:
 
 ## Limits
 
-These come from the current theme API of `@ghuri/admin`:
-
-- **The `ModelAdmin` for a page.** Components receive `AdminContext`, which carries the site name but not the
-  `AdminSite`. The skin can therefore reach a `ModelAdmin` only through the default `admin.site.getModelAdmin()`.
-  For other sites, the `icon` and `tabs` properties fall back to `ADMIN_THEME.ICONS` and `ADMIN_THEME.TABS`.
-- **Markdown fields.** Widgets get no `AdminContext`, so the `markdown` list is read from the model's admin on
-  `admin.site` whichever site renders the form.
+- **File size.** The drop zone prints no maximum size, because `@ghuri/storage` has no file-size validator and
+  `FileField` no size option yet.
 
 ## Development
 

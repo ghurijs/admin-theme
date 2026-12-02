@@ -606,6 +606,15 @@ function RowActions({ row, title }: { row: ResultRow; title: Child }) {
                 </button>
               ) : null,
             )}
+            {row.deleteUrl ? (
+              <>
+                <div class="ga-menu-sep" role="separator"></div>
+                <a href={row.deleteUrl} class="ga-menu-item ga-menu-danger">
+                  <Icon name="trash" class="size-4" />
+                  Delete
+                </a>
+              </>
+            ) : null}
           </div>
         </details>
       </div>

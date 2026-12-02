@@ -1,8 +1,15 @@
 import { admin, setAdminTheme } from '@ghuri/admin'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { AdminThemeConfig, acceptHint, humanSize, markdownFields, timeSettings } from '../src/index'
+import {
+  AdminThemeConfig,
+  acceptHint,
+  fileLimitsHint,
+  humanSize,
+  markdownFields,
+  timeSettings,
+} from '../src/index'
 import type { EventAdmin } from './app/admin'
-import { Event } from './app/models'
+import { Event, Post } from './app/models'
 import { APPS, media, resetThemeSetting, setupSite, themeSetting } from './helpers'
 
 let s: Awaited<ReturnType<typeof setupSite>>
@@ -108,6 +115,23 @@ describe('file and image fields', () => {
     expect(body).toMatch(/<label for="id_handout" class="ga-dropzone" data-ga-dropzone="true">/)
     expect(body).toContain('<span class="ga-dropzone-hint">PDF or image</span>')
     expect(body).toContain('<span class="ga-dropzone-hint">Image</span>')
+    // a FileExtensionValidator narrows the list to its extensions
+    expect(body).toMatch(
+      /<label for="id_slides" class="ga-dropzone" data-ga-dropzone="true">(?:(?!<\/label>).)*<span class="ga-dropzone-hint">PDF, KEY or PPTX<\/span>/s,
+    )
+    // no size line: fields declare no size limit
+    expect(body).not.toMatch(/ga-dropzone-hint">[^<]*\bMB\b/)
+  })
+
+  it('print only the limits a field declares', () => {
+    expect(fileLimitsHint({ accept: 'image/*', allowedExtensions: null })).toBe('Image')
+    expect(fileLimitsHint({ accept: 'image/*', allowedExtensions: ['png', 'jpg'] })).toBe('PNG or JPG')
+    expect(fileLimitsHint({ accept: null, allowedExtensions: ['pdf'] })).toBe('PDF')
+    expect(fileLimitsHint({ accept: null, allowedExtensions: null })).toBeNull()
+    expect(fileLimitsHint({ accept: null, allowedExtensions: [] })).toBeNull()
+    // without field.meta.file, the widget's accept attribute
+    expect(fileLimitsHint(undefined, '.pdf')).toBe('PDF')
+    expect(fileLimitsHint(undefined, undefined)).toBeNull()
   })
 
   it('show the stored file with its size, a thumbnail for images, Replace and Remove (the admin’s clear box)', async () => {
@@ -191,11 +215,24 @@ describe('Markdown fields', () => {
 
   it('fall back to ADMIN_THEME.MARKDOWN', async () => {
     eventAdmin().markdown = undefined as any
-    expect(markdownFields(Event, undefined)).toEqual([])
+    const form = { model: Event, modelAdmin: eventAdmin() }
+    expect(markdownFields(form, undefined)).toEqual([])
     themeSetting.MARKDOWN = { 'blog.event': ['summary'] }
-    expect(markdownFields(Event, themeSetting.MARKDOWN)).toEqual(['summary'])
+    expect(markdownFields(form, themeSetting.MARKDOWN)).toEqual(['summary'])
+    // a form built outside the admin has no ModelAdmin: the settings map applies
+    expect(markdownFields({ model: Event, modelAdmin: null }, themeSetting.MARKDOWN)).toEqual(['summary'])
     const { body } = await s.text(`/admin/blog/event/${event.pk}/change/`)
     expect(body).toMatch(/aria-controls="id_summary"/)
     expect(body).toMatch(/<div class="ga-widget ga-widget-textarea"><textarea name="notes"/)
+  })
+})
+
+describe('Markdown on a custom admin site', () => {
+  it('reads the markdown list from the ModelAdmin of the site rendering the form', async () => {
+    const post = await Post.objects.create({ title: 'Staff', slug: 'staff' })
+    const { body } = await s.text(`/staff/blog/post/${post.pk}/change/`)
+    expect(body).toMatch(/aria-controls="id_body"/)
+    const { body: own } = await s.text(`/admin/blog/post/${post.pk}/change/`)
+    expect(own).not.toMatch(/aria-controls="id_body"/)
   })
 })

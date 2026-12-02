@@ -11,7 +11,7 @@
   - values posted in the admin's formats, with date-times labelled UTC.
   - New settings: `ADMIN_THEME.TIME_FORMAT` (`'12h'` / `'24h'`) and `ADMIN_THEME.TIME_STEP_MINUTES`.
 - **File and image fields:** a card with thumbnail, dimensions, size, Replace and Remove (the admin's clear box); a
-  drop zone with the allowed types; a selected-file row.
+  drop zone with the allowed types; a selected-file row. No upload progress bar: a plain form post reports none.
 - **JSON fields:** line numbers, a validity badge naming the line, Format and Copy. Invalid JSON blocks the save in
   the browser.
 - **Markdown**, opt-in per field with a `markdown` list on the `ModelAdmin` (or `ADMIN_THEME.MARKDOWN`): toolbar,
@@ -33,6 +33,14 @@
   - a themed confirmation page for actions that ask first.
 - **Range and multiple-choice filters:** date ranges (presets plus From / To pickers), numeric ranges and
   searchable multiple choice, as chips with popovers and inside the phone Filters panel.
+- **Row Delete:** the row menu ends with a red Delete, after a divider, when the user may delete the row (the
+  admin's `ResultRow.deleteUrl`). It opens the delete confirmation page.
+- **File limits:** the drop zone lists the extensions of the field's `FileExtensionValidator`s, else its `accept`
+  types (`field.meta.file`), and nothing for a limit the field does not declare. New export: `fileLimitsHint`.
+- **Custom admin sites:** `icon`, `tabs` and `markdown` are read from the `ModelAdmin` of the site rendering the
+  page (`ctx.site`, and `form.modelAdmin` for widgets, inline admins included), so they work on any `AdminSite`.
+  The `ADMIN_THEME` maps remain the fallback. `markdownFields()` now takes the form (`{ model, modelAdmin }`)
+  instead of the model, and `modelIcon()` / `tabsOption()` take a context with `site`.
 - Fixed: on phones the environment badge shrinks to its dot, so the breadcrumb keeps its room.
 - Fixed: an empty filtered list said "Showing 0–-1 of 0"; number inputs no longer stretch to 600px.
 

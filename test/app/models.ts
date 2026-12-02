@@ -14,7 +14,7 @@ import {
   TextField,
   TimeField,
 } from '@ghuri/orm'
-import { FileField, ImageField } from '@ghuri/storage'
+import { FileExtensionValidator, FileField, ImageField } from '@ghuri/storage'
 
 export class Tag extends Model({ name: new CharField({ maxLength: 50 }) }) {
   declare static objects: Manager<Tag>
@@ -59,6 +59,11 @@ export class Event extends Model({
   data: new JSONField({ null: true, blank: true }),
   poster: new ImageField({ uploadTo: 'posters/', blank: true }),
   handout: new FileField({ uploadTo: 'handouts/', blank: true, accept: '.pdf,image/*' }),
+  slides: new FileField({
+    uploadTo: 'slides/',
+    blank: true,
+    validators: [new FileExtensionValidator(['pdf', 'key', 'pptx'])],
+  }),
   notes: new TextField({ blank: true }),
   summary: new TextField({ blank: true }),
   seats: new IntegerField({ default: 0 }),

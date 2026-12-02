@@ -4,6 +4,7 @@
 import {
   defaultTheme,
   type ErrorListProps,
+  type FileWidgetInfo,
   fieldId,
   POPUP_RESPONSE_MESSAGE,
   type RelatedFieldWidgetWrapperProps,
@@ -52,6 +53,25 @@ export function acceptHint(accept: string | undefined | null): string | null {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** "PDF, PNG or JPG": extensions a field's validators allow, upper-cased. */
+function extensionsHint(exts: string[] | null | undefined): string | null {
+  if (!exts?.length) return null
+  const names = [...new Set(exts.map((e) => e.replace(/^\./, '').toUpperCase()).filter(Boolean))]
+  if (!names.length) return null
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`
+}
+
+/**
+ * The drop zone's line about what the field takes, from what it declares (`field.meta.file`): the extensions
+ * its validators allow, else its `accept` types. Null when it declares neither. No size: fields declare none.
+ */
+export function fileLimitsHint(
+  info: { accept?: string | null; allowedExtensions?: string[] | null } | null | undefined,
+  fallbackAccept?: string | null,
+): string | null {
+  return extensionsHint(info?.allowedExtensions) ?? acceptHint(info ? info.accept : fallbackAccept)
+}
+
 function fileInfo(
   value: unknown,
 ): { name: string; url: string | null; width: number | null; height: number | null } | null {
@@ -93,7 +113,7 @@ function FileWidget({ form, field, extraAttrs }: WidgetProps) {
   const accept = (field.attrs.accept as string | undefined) || undefined
   const isImage = !!info && ((accept ?? '').startsWith('image/') || IMAGE_EXT.test(info.name))
   const clearable = !!info && !field.required
-  const hint = acceptHint(accept)
+  const hint = fileLimitsHint(field.meta?.file as FileWidgetInfo | undefined, accept)
   const base = info ? info.name.split('/').pop() : ''
   const { accept: _a, ...attrs } = { ...field.attrs, ...extraAttrs } as Record<string, unknown>
   return (
@@ -283,7 +303,7 @@ export function Widget(props: WidgetProps) {
     if (kind === 'json') return <JsonWidget {...props} />
     if (
       kind === 'textarea' &&
-      markdownFields(props.form.model, themeSettings().MARKDOWN).includes(props.field.name)
+      markdownFields(props.form, themeSettings().MARKDOWN).includes(props.field.name)
     ) {
       return <MarkdownWidget {...props} />
     }

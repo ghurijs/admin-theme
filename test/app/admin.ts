@@ -1,4 +1,5 @@
 import {
+  AdminSite,
   action,
   admin,
   DateRangeFilter,
@@ -75,3 +76,18 @@ export class EventAdmin extends ModelAdmin<Event> {
   }
 }
 admin.site.register(Event, EventAdmin)
+
+/** A second site: the theme reads `icon`, `tabs` and `markdown` from the ModelAdmin of the site rendering the page. */
+export const staffSite = new AdminSite({ name: 'staff' })
+export class StaffPostAdmin extends ModelAdmin<Post> {
+  icon = 'megaphone'
+  tabs: any = true
+  markdown = ['body']
+  override inlines = [CommentInline]
+  override fieldsets: any = [
+    [null, { fields: ['title', 'slug', 'body'] }],
+    ['Publishing', { fields: ['published', 'tags'] }],
+  ]
+}
+staffSite.register(Post, StaffPostAdmin)
+staffSite.register(Tag)

@@ -681,6 +681,11 @@
   .ga-menu-danger svg {
     color: currentColor;
   }
+  .ga-menu-sep {
+    height: 1px;
+    margin: 6px -6px;
+    background: var(--ga-border);
+  }
   .ga-segmented {
     display: flex;
     gap: 2px;
