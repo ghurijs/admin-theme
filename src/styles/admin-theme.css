@@ -1750,6 +1750,11 @@ a.ga-pg:hover {
   padding-bottom: 4px;
   max-width: 14rem;
 }
+/* An auto-sized table cell shrinks to its content: a 100%-wide select there showed only its first letter. */
+#result_list .ga-widget > select:not([multiple]) {
+  width: auto;
+  min-width: max-content;
+}
 
 /* small screens: the table becomes a row list (title, values joined by "·", boolean dot at the end) */
 @media (max-width: 39.99rem) {
@@ -1960,7 +1965,8 @@ a.ga-pg:hover {
 }
 
 /* widget sizing */
-.ga-widget > :is(input, textarea, select),
+/* Checkboxes and radios keep their own size: stretched, a list-editable checkbox became a wide bar. */
+.ga-widget > :is(input:not([type="checkbox"], [type="radio"]), textarea, select),
 .ga-widget > .related-widget-wrapper > input,
 .ga-widget .autocomplete-widget > :is(input, select) {
   width: 100%;
