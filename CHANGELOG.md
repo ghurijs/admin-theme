@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.3
 
 - Fixed: list-editable cells (`listEditable`). A boolean's checkbox stretched into a wide bar, because the 100%-wide
   widget rule also caught checkboxes and radios; they now keep their own size. A select showed only its first letter,
