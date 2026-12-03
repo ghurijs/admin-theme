@@ -1,4 +1,4 @@
-import { admin, type FieldsetView, type InlineView, setAdminTheme } from '@ghuri/admin'
+import { AdminSite, admin, type FieldsetView, type InlineView, setAdminTheme } from '@ghuri/admin'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   AdminThemeConfig,
@@ -10,7 +10,7 @@ import {
   resolveTabs,
   tabsOption,
 } from '../src/index'
-import type { PostAdmin } from './app/admin'
+import { type PostAdmin, staffSite } from './app/admin'
 import { Comment, Post, Tag } from './app/models'
 import { Gadget, Order } from './app/shop'
 import { APPS, resetThemeSetting, setupSite, themeSetting } from './helpers'
@@ -36,7 +36,9 @@ beforeEach(() => {
   postAdmin().icon = 'newspaper'
 })
 
-const ctx = { siteName: 'admin' }
+const ctx = { site: admin.site }
+/** A site where Post is not registered: only the ADMIN_THEME maps apply. */
+const bare = { site: new AdminSite({ name: 'bare' }) }
 
 describe('icons', () => {
   it('resolves model icons: ModelAdmin.icon, then ADMIN_THEME.ICONS, then a guess, then the fallback', () => {
@@ -47,9 +49,16 @@ describe('icons', () => {
     expect(modelIcon(ctx, Post, 'blog', 'Post')).toBe('bookmark')
     expect(modelIcon(ctx, Order, 'shop', 'Order')).toBe('receipt')
     expect(modelIcon(ctx, Gadget, 'shop', 'Gadget')).toBe(FALLBACK_ICON)
-    // another site: the ModelAdmin is not reachable, the settings map still is
+    // a model not registered on the rendering site: the settings map still applies
     postAdmin().icon = 'newspaper'
-    expect(modelIcon({ siteName: 'other' }, Post, 'blog', 'Post')).toBe('bookmark')
+    expect(modelIcon(bare, Post, 'blog', 'Post')).toBe('bookmark')
+  })
+
+  it('read the icon from the ModelAdmin of the site rendering the page', async () => {
+    expect(modelIcon({ site: staffSite }, Post, 'blog', 'Post')).toBe('megaphone')
+    const { body } = await s.text('/staff/blog/post/')
+    expect(body).toContain('data-icon="megaphone"')
+    expect(body).not.toContain('data-icon="newspaper"')
   })
 
   it('guesses from names, plurals and CamelCase', () => {
@@ -117,7 +126,7 @@ describe('the ADMIN_THEME setting', () => {
   it('shows the environment badge', async () => {
     themeSetting.ENVIRONMENT = 'Staging'
     expect((await s.text('/admin/')).body).toMatch(
-      /<span class="ga-env ga-env-amber"><span class="ga-env-dot"[^>]*><\/span>Staging<\/span>/,
+      /<span title="Staging" class="ga-env ga-env-amber"><span class="ga-env-dot"[^>]*><\/span><span class="ga-env-label">Staging<\/span><\/span>/,
     )
     themeSetting.ENVIRONMENT = { label: 'Production', color: 'red' }
     expect((await s.text('/admin/')).body).toContain('class="ga-env ga-env-red"')
@@ -191,12 +200,20 @@ describe('tabs', () => {
     expect(tabs[1].hasErrors).toBe(true)
   })
 
-  it('reads the option from the ModelAdmin, or ADMIN_THEME.TABS for other sites', () => {
+  it("reads the option from the rendering site's ModelAdmin, else ADMIN_THEME.TABS", () => {
     expect(tabsOption(ctx, Post)).toBeNull()
+    expect(tabsOption({ site: staffSite }, Post)).toBe(true)
     postAdmin().tabs = true
     expect(tabsOption(ctx, Post)).toBe(true)
     themeSetting.TABS = { 'blog.post': [{ label: 'All', fieldsets: [0, 1] }] }
-    expect(tabsOption({ siteName: 'other' }, Post)).toEqual([{ label: 'All', fieldsets: [0, 1] }])
+    expect(tabsOption(bare, Post)).toEqual([{ label: 'All', fieldsets: [0, 1] }])
+  })
+
+  it('renders tabs on a custom site whose ModelAdmin asks for them', async () => {
+    const { body: own } = await s.text(`/admin/blog/post/${post.pk}/change/`)
+    expect(own).not.toContain('role="tablist"')
+    const { body } = await s.text(`/staff/blog/post/${post.pk}/change/`)
+    expect(body).toContain('role="tablist"')
   })
 
   it('renders a tablist; every panel stays in the one form; the first tab with an error opens', async () => {

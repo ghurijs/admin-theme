@@ -1,14 +1,15 @@
-// What the theme can learn about the admin behind a page. The theme API hands components an AdminContext
-// (site name, apps, models) but not the AdminSite, so a ModelAdmin is reachable only through the default
-// `admin.site`; admins on other sites fall back to the ADMIN_THEME setting's maps.
-import { type AdminContext, site } from '@ghuri/admin'
+// What the theme can learn about the admin behind a page. Pages get the rendering AdminSite as `ctx.site`, and
+// widgets get the ModelAdmin (or inline admin) that built their form as `form.modelAdmin`, so admin options work
+// on every site. The ADMIN_THEME setting's maps are the fallback.
+import type { AdminContext } from '@ghuri/admin'
 import { apps } from '@ghuri/core'
 
-/** The ModelAdmin for `model` when the page belongs to the default `admin.site`. */
-export function modelAdminFor(ctx: Pick<AdminContext, 'siteName'>, model: unknown): any {
-  if (!model || site.name !== ctx.siteName) return undefined
+/** The ModelAdmin registered for `model` on the site rendering the page, if any. */
+export function modelAdminFor(ctx: Pick<AdminContext, 'site'>, model: unknown): any {
+  const site = ctx.site
+  if (!model || !site) return undefined
   try {
-    return site.getModelAdmin(model)
+    return site.isRegistered(model as any) ? site.getModelAdmin(model as any) : undefined
   } catch {
     return undefined
   }
@@ -29,4 +30,19 @@ export function modelKey(model: unknown, fallbackApp = '', fallbackName = ''): s
   const app = meta?.appLabel ?? fallbackApp
   const name = meta?.modelName ?? fallbackName.toLowerCase()
   return `${app}.${name}`
+}
+
+/**
+ * Fields of `model` edited as Markdown: the `markdown` list of the admin that built the form (`form.modelAdmin`,
+ * the ModelAdmin or the inline admin, on whichever site renders it), else
+ * `ADMIN_THEME.MARKDOWN['app_label.model_name']`.
+ */
+export function markdownFields(
+  form: { model?: unknown; modelAdmin?: unknown },
+  settingsMap?: Record<string, string[]>,
+): string[] {
+  const fromAdmin = (form.modelAdmin as { markdown?: unknown } | null | undefined)?.markdown
+  if (Array.isArray(fromAdmin)) return fromAdmin.map(String)
+  const fromSettings = settingsMap?.[modelKey(form.model)]
+  return Array.isArray(fromSettings) ? fromSettings.map(String) : []
 }

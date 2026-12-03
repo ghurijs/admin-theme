@@ -7,7 +7,8 @@ its Django look as the default. This package is opt-in.
 | | |
 |---|---|
 | ![Changelist](docs/screenshots/changelist-light.png) | ![Change form](docs/screenshots/change-form-error-light.png) |
-| ![Index, dark](docs/screenshots/index-dark.png) | ![Mobile changelist](docs/screenshots/mobile-changelist-light.png) |
+| ![Dashboard, dark](docs/screenshots/dashboard-dark.png) | ![Related object in a drawer](docs/screenshots/related-drawer-light.png) |
+| ![Date range filter](docs/screenshots/filter-date-range-light.png) | ![Date and time picker](docs/screenshots/datetime-picker-light.png) |
 
 More in [`docs/screenshots/`](docs/screenshots/). The design source is [`design/`](design/): an OpenPencil file,
 `admin-theme.fig`, plus 2× PNG exports of its frames.
@@ -62,6 +63,10 @@ ADMIN_THEME: {
   },
   ICONS: { shop: 'shopping-bag', 'shop.order': 'receipt' },          // see "Icons" below
   TABS: { 'shop.order': true },                                      // see "Tabs" below
+  TIME_FORMAT: '24h',                     // pickers: '12h' (default, "2:30 PM") or '24h' ("14:30")
+  TIME_STEP_MINUTES: 15,                  // times listed by the pickers (default 30); any time can be typed
+  MARKDOWN: { 'shop.product': ['description'] },                      // see "Form widgets" below
+  DASHBOARD: { widgets: [/* … */] },                                  // see "Dashboard" below
 }
 ```
 
@@ -87,8 +92,114 @@ a Lucide name from that subset (`LUCIDE` lists them) or a raw `<svg …>` string
   3. a guess from the label;
   4. a folder.
 
-The `ModelAdmin` property works for admins registered on the default `admin.site`. Admins on other `AdminSite`
-instances use the settings map (see "Limits" below).
+The `ModelAdmin` property is read from the admin registered on the site rendering the page, so it works on any
+`AdminSite`, not only the default `admin.site`. The settings map covers models without one.
+
+## Form widgets
+
+Every widget keeps the admin's real form control (same name and value), so forms post, validate and work without
+JavaScript. With JavaScript:
+
+- **Dates, times and date-times** get pickers. A calendar has month arrows, and its title opens a month and year
+  list. Times come in a list of `TIME_STEP_MINUTES` slots. Today / Now, Clear, and Done (for date-times) sit in the
+  footer.
+  - The field stays typeable and reads loose input: `Dec 15`, `15/12/2026`, `tomorrow`, `1430`, `2:30p`, `noon`.
+  - Arrow keys move by day, PageUp / PageDown by month (with Shift, by year), Home / End to the week's ends, Esc
+    closes.
+  - Values are posted exactly as the admin formats them: `YYYY-MM-DD`, `HH:MM`, and `YYYY-MM-DDTHH:MM` in UTC.
+    Date-time fields show a UTC label. Text that cannot be read is posted as typed, so the server reports it.
+- **File and image fields** show the stored file as a card: a thumbnail for images, the name, dimensions and
+  size, and "Open original". **Replace** opens the file chooser. **Remove** is the admin's own "clear" checkbox,
+  drawn as a button, and the card says the file goes on save. An empty field is a drop zone listing the allowed
+  types: the extensions of the field's `FileExtensionValidator`s, else its `accept` types. A limit the field does
+  not declare is left out, and so is a size: fields declare none. A chosen or dropped file shows its name and
+  size, and is uploaded when the form is saved (there is no progress bar: a plain form post reports none).
+- **JSON fields** get line numbers, a badge (Valid JSON / Invalid JSON · line N / Empty), Format and Copy.
+  - Invalid JSON blocks the save on the client: the form switches to the field's tab and puts the cursor on the
+    error.
+  - The server still validates every post.
+- **Markdown** is opt-in per field. Add a `markdown` list to the `ModelAdmin` (or the inline admin), on whichever
+  site renders the form, or use `ADMIN_THEME.MARKDOWN['app_label.model_name']`:
+
+  ```ts
+  class PostAdmin extends ModelAdmin<Post> {
+    markdown = ['body']
+  }
+  ```
+
+  The field gets a toolbar (heading, bold, italic, link, list, quote, code, image), Write / Preview tabs, a word
+  count, and the shortcuts ⌘B / ⌘I / ⌘K (Ctrl on Windows and Linux). The text is stored as plain Markdown.
+  The preview is rendered in the browser by a small renderer that escapes all HTML first. Links and images keep
+  only `http(s)`, `mailto` and relative URLs; `javascript:` and `data:` URLs become `#`.
+
+## Dashboard
+
+With `ADMIN_THEME.DASHBOARD` set, the index page becomes a dashboard built from your widgets. A period selector
+(last 7, 30 or 90 days by default; `?period=` in the URL) is passed to every widget's function:
+
+```ts
+DASHBOARD: {
+  widgets: [
+    { type: 'stat', title: 'Orders', async data({ period }) {
+        const now = await Order.objects.filter({ createdAt__gte: period.start }).count()
+        const before = await Order.objects.filter({ createdAt__gte: period.previousStart, createdAt__lt: period.previousEnd }).count()
+        return { value: now, trend: before ? ((now - before) / before) * 100 : null, href: '/admin/shop/order/' }
+    } },
+    { type: 'stat', title: 'Pending reviews', data: async () => ({ value: 7, attention: true }) },
+    { type: 'chart', title: 'Orders per day', kind: 'bar', async data({ period }) {
+        return { labels: ['Nov 19', /* … */], series: [{ label: 'This period', values: [/* … */] }, { label: 'Previous', values: [/* … */] }] }
+    } },
+    { type: 'recent-actions', limit: 5 },
+    { type: 'links', links: [{ label: 'Add product', href: '/admin/shop/product/add/', icon: 'plus' }] },
+    { type: 'table', title: 'Top products', data: async () => ({ columns: ['Product', 'Sold'], rows: [[{ text: 'Mug', href: '…' }, 42]] }) },
+  ],
+  periods: [{ key: '7d', label: 'Last 7 days', days: 7 } /* … */], // optional
+  defaultPeriod: '30d', // optional
+  showApps: false,      // also list the apps under the widgets
+}
+```
+
+- **Stat cards** take an optional `trend` (percent against the previous period), `invertTrend` (when a fall is
+  good news), `attention` (`true` or your own label), `hint` and `href`.
+- **Charts** are drawn as inline SVG; no chart library is loaded. A second series is drawn as the comparison. Each
+  chart has an accessible summary and a data table for screen readers.
+- **Sizes:** widgets sit in a 12-column grid. `span` is `quarter`, `third`, `half`, `two-thirds` or `full`, and
+  `rows` sets the height (a chart covers 2 rows, so two side widgets stack beside it).
+- **Errors:** a widget whose function throws shows its own error state; the rest of the page renders. The error
+  text is shown only with `DEBUG`.
+- Without `DASHBOARD`, the index stays the app and model list.
+
+## Related objects, actions and filters
+
+These build on `@ghuri/admin`'s related-object links, single-object actions and range / multiple-choice filters.
+All of them work without JavaScript as plain links and forms.
+
+- **Related objects.** Beside a foreign-key select sit three buttons: pencil (change the selected object), plus
+  (add one) and eye (open it in a new tab). A many-to-many field gets only plus. Each button appears only with
+  the matching permission; pencil and eye are disabled while nothing is selected.
+  - Pencil and plus open the admin's popup form in a side drawer: the page is dimmed, Esc and Cancel ask before
+    discarding typed changes, errors show inside the drawer, and on phones it fills the screen.
+  - On save, the option is added and selected, renamed or removed in the plain select, the searchable select or
+    the tag chips, and a toast confirms it.
+  - The drawer frames the admin's popup page. With `@ghuri/admin` 0.1.0-alpha.4 or later this needs no setting: the
+    admin lets its own origin frame those pages. On 0.1.0-alpha.3, or when a Content-Security-Policy forbids
+    framing, the theme falls back to a popup window.
+- **Row actions** (`actionsRow`): a three-dot menu on every row with Change and each action, plus one quick action
+  on hover (the `primary` one, else the first). When the user may delete the row, a red Delete follows a divider
+  and opens the admin's delete confirmation page. On phones the menu sits at the end of each row.
+- **Change-form actions** (`actionsDetail`): the `primary` action is filled, one more sits beside it, then History;
+  further actions and "View on site" go into a three-dot menu. `actionsSubmitLine` actions are buttons in the save
+  bar (behind "More actions" on phones).
+- **Confirmation.** Actions with `confirm` ask in the browser first. Without JavaScript the admin answers with a
+  confirmation page, which the theme styles.
+- **Action icons.** An action's `icon` is drawn when it names one of the theme's icons.
+- **Filters** (`DateRangeFilter`, `NumericRangeFilter`, `MultipleChoicesFilter`, `MultipleRelatedFilter`) open from
+  their chip in the toolbar:
+  - a date range shows presets beside From / To date pickers;
+  - a numeric range shows At least / At most;
+  - multiple choice shows a searchable checkbox list with counts.
+  The chip says what is set ("Dec 1 – Dec 15", "≥ 100", or a count), with a clear button. On phones the same
+  forms sit in the Filters panel. Applying a filter updates the list in place, like the other filters.
 
 ## Tabs
 
@@ -111,7 +222,8 @@ class OrderAdmin extends ModelAdmin<Order> {
 - An inline's tab shows its row count.
 - All tabs belong to the one form and submit together.
 - Without JavaScript, every panel is shown.
-- For admins on other sites, use `ADMIN_THEME.TABS['app_label.model_name']`.
+- The `tabs` property is read from the admin on the site rendering the page. `ADMIN_THEME.TABS['app_label.model_name']`
+  covers models whose admin has none.
 
 ## In the browser
 
@@ -124,6 +236,8 @@ class OrderAdmin extends ModelAdmin<Order> {
     remembered. A long app shows its first six models plus "Show N more", always keeping the current model visible.
   - The pin control keeps models in a "Pinned" section at the top.
   - Below 1024px the sidebar becomes a drawer.
+- **Theme toggle:** sun, moon and monitor buttons in the top bar (light, dark, follow the system), in sync with the
+  switch in the user menu. On phones they collapse into one button that cycles.
 - **User menu:** at the foot of the sidebar. It holds Change password, Log out, and a Light / Dark / Auto switch.
   Auto follows `prefers-color-scheme`.
 - **Changelist:**
@@ -153,10 +267,14 @@ Every page and fragment of the theme API is themed:
 - the password change pages, message and database-error pages;
 - the changelist, change form (fieldsets, tabular and stacked inlines, widgets, errors and the save bar),
   delete confirmation and history;
-- the autocomplete results.
+- the autocomplete results;
+- related-object buttons beside foreign-key and many-to-many fields (`RelatedFieldWidgetWrapper`);
+- the confirmation of single-object actions (`ActionConfirmationPage`).
 
-The bulk-delete confirmation is `@ghuri/admin`'s default component, which renders through this theme's
-`DeleteConfirmationPage`.
+Two slots keep `@ghuri/admin`'s default component:
+
+- the bulk-delete confirmation, which renders through this theme's `DeleteConfirmationPage`;
+- `PopupResponsePage`, the tiny page that reports a saved popup back to the drawer.
 
 ## API
 
@@ -168,17 +286,18 @@ The bulk-delete confirmation is `@ghuri/admin`'s default component, which render
 - Icons: `Icon`, `LUCIDE`, `modelIcon`, `appIcon`, `guessModelIcon`, `MODEL_ICON_GUESSES`, `APP_ICON_GUESSES`,
   `FALLBACK_ICON`.
 - Tabs: `resolveTabs`, `tabsOption`, and the types `TabSpec`, `TabsOption`, `ResolvedTab`.
-- Settings: `themeSettings()`, and the types `AdminThemeSettings`, `SidebarBadge`, `EnvironmentColor`.
+- Settings: `themeSettings()`, `timeSettings()`, and the types `AdminThemeSettings`, `SidebarBadge`,
+  `EnvironmentColor`.
+- Widgets: `markdownFields`, `humanSize`, `acceptHint`, `fileLimitsHint`, and `ADMIN_THEME_LIB` (the browser helpers for date maths,
+  parsing, Markdown and JSON, as served inside `admin-theme.js`).
+- Dashboard: `Dashboard`, `Chart`, `dashboardSetting`, `resolvePeriod`, `DEFAULT_PERIODS`, and the widget and data
+  types (`DashboardSetting`, `DashboardWidget`, `StatWidget`, `ChartWidget`, `TableWidget`, `RecentActionsWidget`,
+  `LinksWidget`, `DashboardQuery`, `DashboardPeriod`, …).
 
 ## Limits
 
-These come from the current theme API of `@ghuri/admin`:
-
-- **The `ModelAdmin` for a page.** Components receive `AdminContext`, which carries the site name but not the
-  `AdminSite`. The skin can therefore reach a `ModelAdmin` only through the default `admin.site.getModelAdmin()`.
-  For other sites, the `icon` and `tabs` properties fall back to `ADMIN_THEME.ICONS` and `ADMIN_THEME.TABS`.
-- **"Add related" links.** There is no "+ Add user" link beside foreign-key selects. `@ghuri/admin` does not
-  render add-related popups.
+- **File size.** The drop zone prints no maximum size, because `@ghuri/storage` has no file-size validator and
+  `FileField` no size option yet.
 
 ## Development
 

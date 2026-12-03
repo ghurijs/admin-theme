@@ -10,11 +10,14 @@ import {
   type ChangeListPageProps,
   CsrfInput,
   type DateHierarchyView,
+  type FilterForm,
   PAGE_VAR,
   type ResultHeader,
+  type ResultRow,
   SEARCH_VAR,
 } from '@ghuri/admin'
-import { Icon } from '../icons'
+import type { Child } from 'hono/jsx'
+import { Icon, LUCIDE } from '../icons'
 import { cap, PageHeader } from './layout'
 
 /** htmx attributes for links and GET forms that refresh the changelist in place. */
@@ -70,33 +73,218 @@ function SearchForm({ cl, props }: { cl: ChangeList; props: ChangeListPageProps 
 
 function activeChoice(f: ChangeListFilterView) {
   const i = f.choices.findIndex((c) => c.selected)
+  if (f.form) return { index: i, choice: i >= 0 ? f.choices[i] : null, active: f.form.active }
   return { index: i, choice: i >= 0 ? f.choices[i] : null, active: i > 0 }
 }
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "2026-12-01" → "Dec 1" (with the year when it is not `thisYear`). */
+export function shortDate(iso: string, thisYear = new Date().getUTCFullYear()): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!m) return iso
+  const label = `${SHORT_MONTHS[Number(m[2]) - 1] ?? m[2]} ${Number(m[3])}`
+  return Number(m[1]) === thisYear ? label : `${label}, ${m[1]}`
+}
+
+/** What a filter's chip says it is set to. */
+export function filterValueLabel(f: ChangeListFilterView): string {
+  const form = f.form
+  const { choice } = activeChoice(f)
+  if (!form) return choice?.display ?? 'All'
+  if (form.kind === 'multiple') {
+    const picked = form.options.filter((o) => o.selected)
+    return picked.length === 0 ? 'Any' : picked.length === 1 ? picked[0].label : String(picked.length)
+  }
+  const [a, b] = form.inputs.map((i) => i.value.trim())
+  if (form.kind === 'date-range') {
+    if (a && b) return `${shortDate(a)} – ${shortDate(b)}`
+    if (a) return `From ${shortDate(a)}`
+    if (b) return `Until ${shortDate(b)}`
+    return choice && f.choices.indexOf(choice) > 0 ? choice.display : 'Any date'
+  }
+  if (a && b) return `${a} – ${b}`
+  if (a) return `≥ ${a}`
+  if (b) return `≤ ${b}`
+  return 'Any'
+}
+
+function FormFooter({ form }: { form: FilterForm }) {
+  return (
+    <div class="ga-filter-form-foot">
+      <a href={form.clearQueryString} class="ga-filter-form-clear">
+        Clear
+      </a>
+      <button type="submit" class="ga-btn ga-btn-primary ga-btn-sm">
+        Apply
+      </button>
+    </div>
+  )
+}
+
+/** A range or multiple-choice filter's GET form (the admin's FilterForm protocol: hidden + inputs / options). */
+function FilterFormBody({
+  f,
+  form,
+  idPrefix,
+}: {
+  f: ChangeListFilterView
+  form: FilterForm
+  idPrefix: string
+}) {
+  const id = (n: string) => `${idPrefix}-${n.replace(/[^\w-]/g, '_')}`
+  const errors = form.errors.length ? <ErrorText errors={form.errors} /> : null
+  const hidden = form.hidden.map(([k, v]) => <input type="hidden" name={k} value={v} />)
+  if (form.kind === 'multiple') {
+    return (
+      <form method="get" class="ga-filter-form ga-filter-form-multiple changelist-filter-form multiple">
+        {hidden}
+        {form.options.length > 6 ? (
+          <div class="ga-filter-search">
+            <label for={id('search')} class="sr-only">
+              Search {f.title}
+            </label>
+            <Icon name="search" class="ga-filter-search-icon" />
+            <input
+              type="search"
+              id={id('search')}
+              placeholder={`Search ${f.title}…`}
+              data-ga-filter-search
+              autocomplete="off"
+            />
+          </div>
+        ) : null}
+        <fieldset class="ga-filter-options">
+          <legend class="sr-only">{cap(f.title)}</legend>
+          {form.options.map((o) => (
+            <label class="ga-filter-option" data-label={o.label.toLowerCase()}>
+              <input type="checkbox" name={form.name ?? ''} value={o.value} checked={o.selected} />
+              <span class="flex-1 truncate">{o.label}</span>
+              {o.count !== null ? <span class="ga-filter-option-count">{o.count}</span> : null}
+            </label>
+          ))}
+          {form.options.length ? null : <p class="ga-filter-empty">Nothing to choose from.</p>}
+        </fieldset>
+        {errors}
+        <FormFooter form={form} />
+      </form>
+    )
+  }
+  const inputs = (
+    <div class={form.kind === 'numeric-range' ? 'ga-filter-inputs is-row' : 'ga-filter-inputs'}>
+      {form.inputs.map((i) => (
+        <div class="ga-filter-input">
+          <label for={id(i.name)} class="ga-label block">
+            {i.label}
+          </label>
+          <input
+            type={i.type}
+            name={i.name}
+            id={id(i.name)}
+            value={i.value}
+            placeholder={i.placeholder}
+            step={i.step}
+            class="w-full"
+          />
+        </div>
+      ))}
+    </div>
+  )
+  if (form.kind === 'numeric-range') {
+    return (
+      <form method="get" class="ga-filter-form ga-filter-form-numeric changelist-filter-form numeric-range">
+        {hidden}
+        {inputs}
+        {errors}
+        <FormFooter form={form} />
+      </form>
+    )
+  }
+  const custom = form.inputs.some((i) => i.value.trim())
+  return (
+    <div class="ga-filter-form-date">
+      <ul class="ga-filter-presets" aria-label={`${cap(f.title)} presets`}>
+        {f.choices.map((ch) => (
+          <li>
+            <a
+              href={ch.queryString}
+              class="ga-menu-item"
+              aria-current={ch.selected && !custom ? 'true' : undefined}
+            >
+              {ch.display}
+            </a>
+          </li>
+        ))}
+        <li>
+          <span class={`ga-menu-item ga-filter-custom${custom ? ' is-current' : ''}`}>Custom range</span>
+        </li>
+      </ul>
+      <form method="get" class="ga-filter-form ga-filter-form-range changelist-filter-form date-range">
+        {hidden}
+        {inputs}
+        {errors}
+        <FormFooter form={form} />
+      </form>
+    </div>
+  )
+}
+
+function ErrorText({ errors }: { errors: string[] }) {
+  return (
+    <ul class="ga-field-errors" role="alert">
+      {errors.map((e) => (
+        <li>{e}</li>
+      ))}
+    </ul>
+  )
+}
+
 /** A filter as a dropdown button ("Published All ▾"), or an accent chip with a clear link when active. */
-function FilterMenu({ f }: { f: ChangeListFilterView }) {
-  const { choice, active } = activeChoice(f)
-  const reset = f.choices[0]
+function FilterMenu({ f, index }: { f: ChangeListFilterView; index: number }) {
+  const { active } = activeChoice(f)
+  const form = f.form
+  const reset = form ? { queryString: form.clearQueryString } : f.choices[0]
+  const value = filterValueLabel(f)
+  const count = form?.kind === 'multiple' ? form.options.filter((o) => o.selected).length : 0
   return (
     <div class="ga-filter-wrap">
-      <details class="ga-filter" data-ga-popover data-filter-title={f.title}>
+      <details
+        class={`ga-filter${form ? ` ga-filter-${form.kind}` : ''}`}
+        data-ga-popover
+        data-filter-title={f.title}
+      >
         <summary class={`ga-filter-btn${active ? ' is-active' : ''}`}>
+          {form?.kind === 'date-range' ? <Icon name="calendar" class="size-4" /> : null}
           <span class="ga-filter-name">{cap(f.title)}</span>
-          <span class="ga-filter-value">{choice?.display ?? 'All'}</span>
+          {count > 1 ? (
+            <span class="ga-filter-count">{count}</span>
+          ) : (
+            <span class="ga-filter-value">{value}</span>
+          )}
           {active ? null : <Icon name="chevron-down" class="size-3.5 opacity-70" />}
         </summary>
-        <div class="ga-popover ga-filter-menu">
-          <p class="ga-menu-label">By {f.title}</p>
-          <ul>
-            {f.choices.map((ch) => (
-              <li class={ch.selected ? 'selected' : undefined}>
-                <a href={ch.queryString} aria-current={ch.selected ? 'true' : undefined} class="ga-menu-item">
-                  <span class="flex-1 truncate">{ch.display}</span>
-                  {ch.selected ? <Icon name="check" class="size-4" /> : null}
-                </a>
-              </li>
-            ))}
-          </ul>
+        <div class={`ga-popover ga-filter-menu${form ? ` ga-filter-menu-${form.kind}` : ''}`}>
+          {form ? (
+            <FilterFormBody f={f} form={form} idPrefix={`gaf${index}`} />
+          ) : (
+            <>
+              <p class="ga-menu-label">By {f.title}</p>
+              <ul>
+                {f.choices.map((ch) => (
+                  <li class={ch.selected ? 'selected' : undefined}>
+                    <a
+                      href={ch.queryString}
+                      aria-current={ch.selected ? 'true' : undefined}
+                      class="ga-menu-item"
+                    >
+                      <span class="flex-1 truncate">{ch.display}</span>
+                      {ch.selected ? <Icon name="check" class="size-4" /> : null}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       </details>
       {active && reset ? (
@@ -118,22 +306,54 @@ function MobileFilters({ props }: { props: ChangeListPageProps }) {
         {active ? <span class="ga-filter-count">{active}</span> : null}
       </summary>
       <div class="ga-popover ga-mobile-filters-panel">
-        {props.filters.map((f) => (
+        {props.filters.map((f, fi) => (
           <div class="ga-mobile-filter">
             <p class="ga-menu-label">{cap(f.title)}</p>
-            <ul class="flex flex-wrap gap-2">
-              {f.choices.map((ch) => (
-                <li>
-                  <a
-                    href={ch.queryString}
-                    aria-current={ch.selected ? 'true' : undefined}
-                    class="ga-choice-pill"
-                  >
-                    {ch.display}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {f.form && f.form.kind !== 'date-range' ? (
+              <FilterFormBody f={f} form={f.form} idPrefix={`gam${fi}`} />
+            ) : (
+              <ul class="flex flex-wrap gap-2">
+                {f.choices.map((ch) => (
+                  <li>
+                    <a
+                      href={ch.queryString}
+                      aria-current={ch.selected ? 'true' : undefined}
+                      class="ga-choice-pill"
+                    >
+                      {ch.display}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {f.form?.kind === 'date-range' ? (
+              <form
+                method="get"
+                class="ga-filter-form ga-filter-form-range changelist-filter-form date-range mt-3"
+              >
+                {f.form.hidden.map(([k, v]) => (
+                  <input type="hidden" name={k} value={v} />
+                ))}
+                <div class="ga-filter-inputs">
+                  {f.form.inputs.map((i) => (
+                    <div class="ga-filter-input">
+                      <label for={`gam${fi}-${i.name}`} class="ga-label block">
+                        {i.label}
+                      </label>
+                      <input
+                        type={i.type}
+                        name={i.name}
+                        id={`gam${fi}-${i.name}`}
+                        value={i.value}
+                        class="w-full"
+                      />
+                    </div>
+                  ))}
+                </div>
+                {f.form.errors.length ? <ErrorText errors={f.form.errors} /> : null}
+                <FormFooter form={f.form} />
+              </form>
+            ) : null}
           </div>
         ))}
         {props.cl.hasActiveFilters ? (
@@ -175,8 +395,8 @@ function Toolbar({ props }: { props: ChangeListPageProps }) {
       {props.filters.length ? (
         <>
           <nav id="changelist-filter" aria-label="Filter" class="ga-filters">
-            {props.filters.map((f) => (
-              <FilterMenu f={f} />
+            {props.filters.map((f, i) => (
+              <FilterMenu f={f} index={i} />
             ))}
             {cl.hasActiveFilters && props.filters.filter((f) => activeChoice(f).active).length > 1 ? (
               <a href={cl.clearAllFiltersQs} id="changelist-filter-clear" class="ga-link text-sm">
@@ -318,8 +538,93 @@ function HeaderCell({ h, multi }: { h: ResultHeader; multi: boolean }) {
   )
 }
 
+/** An action's icon when it names one of the theme's icons. */
+export function ActionIcon({
+  name,
+  class: cls = 'size-4',
+}: {
+  name: string | null | undefined
+  class?: string
+}) {
+  return name && LUCIDE[name] ? <Icon name={name} class={cls} /> : null
+}
+
+/**
+ * Row actions: one quick action shown while the row is hovered or focused (the primary one, else the first), and
+ * a three-dot menu with Change and every action. They are submit buttons of the changelist form posting to the
+ * action's URL (`formaction`), since forms cannot nest; `data-confirm` makes admin.js ask first.
+ */
+function RowActions({ row, title }: { row: ResultRow; title: Child }) {
+  const actions = row.actions ?? []
+  const quick = actions.find((a) => a.primary) ?? actions[0]
+  const changeUrl = row.cells.find((c) => c.isLink && c.url)?.url
+  return (
+    <td class="ga-row-actions">
+      <div class="ga-row-actions-inner">
+        {quick?.url ? (
+          <button
+            type="submit"
+            formaction={quick.url}
+            formmethod="post"
+            formnovalidate
+            class="ga-btn ga-btn-secondary ga-btn-sm ga-row-quick"
+            data-confirm={quick.confirm ?? undefined}
+          >
+            <ActionIcon name={quick.icon} class="size-3.5" />
+            {quick.description}
+            <span class="sr-only"> ({title})</span>
+          </button>
+        ) : null}
+        <details class="ga-row-menu" data-ga-popover>
+          <summary class="ga-row-menu-btn">
+            <Icon name="ellipsis" class="size-4" />
+            <span class="sr-only">Actions for {title}</span>
+          </summary>
+          <div class="ga-popover ga-row-menu-list">
+            {changeUrl ? (
+              <a href={changeUrl} class="ga-menu-item">
+                <Icon name="pencil" class="size-4" />
+                Change
+              </a>
+            ) : null}
+            {actions.map((a) =>
+              a.url ? (
+                <button
+                  type="submit"
+                  formaction={a.url}
+                  formmethod="post"
+                  formnovalidate
+                  class="ga-menu-item"
+                  data-confirm={a.confirm ?? undefined}
+                >
+                  {LUCIDE[a.icon ?? ''] ? (
+                    <ActionIcon name={a.icon} />
+                  ) : (
+                    <span class="size-4" aria-hidden="true"></span>
+                  )}
+                  {a.description}
+                </button>
+              ) : null,
+            )}
+            {row.deleteUrl ? (
+              <>
+                <div class="ga-menu-sep" role="separator"></div>
+                <a href={row.deleteUrl} class="ga-menu-item ga-menu-danger">
+                  <Icon name="trash" class="size-4" />
+                  Delete
+                </a>
+              </>
+            ) : null}
+          </div>
+        </details>
+      </div>
+    </td>
+  )
+}
+
 function ResultsTable({ props }: { props: ChangeListPageProps }) {
   const { ErrorList } = props.ctx.theme
+  const withActions = props.rows.some((r) => r.actions?.length)
   return (
     <div class="results ga-table-scroll">
       <table id="result_list" class="ga-table ga-result-table">
@@ -328,6 +633,11 @@ function ResultsTable({ props }: { props: ChangeListPageProps }) {
             {props.headers.map((h) => (
               <HeaderCell h={h} multi={props.headers.filter((x) => x.sorted).length > 1} />
             ))}
+            {withActions ? (
+              <th scope="col" class="ga-th-actions">
+                <span class="sr-only">Actions</span>
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -358,6 +668,13 @@ function ResultsTable({ props }: { props: ChangeListPageProps }) {
                   </td>
                 )
               })}
+              {withActions ? (
+                row.actions?.length ? (
+                  <RowActions row={row} title={row.cells.find((c) => c.isLink)?.content ?? row.pk} />
+                ) : (
+                  <td class="ga-row-actions"></td>
+                )
+              ) : null}
               {row.hidden}
             </tr>
           ))}
@@ -379,8 +696,14 @@ function Pager({ props }: { props: ChangeListPageProps }) {
   return (
     <div class="paginator ga-pager-row">
       <p class="ga-pager-text">
-        <span class="max-sm:hidden">Showing </span>
-        {start}–{end} of {cl.resultCount} {noun}
+        {cl.resultCount ? (
+          <>
+            <span class="max-sm:hidden">Showing </span>
+            {start}–{end} of {cl.resultCount} {noun}
+          </>
+        ) : (
+          `0 ${props.verboseNamePlural}`
+        )}
         {cl.multiPage && cl.canShowAll && !cl.showAll ? (
           <>
             {' · '}

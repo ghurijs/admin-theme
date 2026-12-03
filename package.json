@@ -1,6 +1,6 @@
 {
   "name": "@ghuri/admin-theme",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "A modern Tailwind skin for the Ghuri admin: sidebar layout, card tables, light and dark",
   "type": "module",
   "license": "MIT",
@@ -53,16 +53,17 @@
     "format": "biome format --write src test scripts"
   },
   "peerDependencies": {
-    "@ghuri/admin": "^0.1.0-alpha.1",
+    "@ghuri/admin": "^0.1.0-alpha.3",
     "@ghuri/core": "^0.1.0-alpha.0",
     "hono": "^4.13.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",
-    "@ghuri/admin": "^0.1.0-alpha.1",
+    "@ghuri/admin": "^0.1.0-alpha.3",
     "@ghuri/auth": "^0.1.0-alpha.0",
     "@ghuri/core": "^0.1.0-alpha.0",
     "@ghuri/orm": "^0.1.0-alpha.0",
+    "@ghuri/storage": "^0.1.0-alpha.0",
     "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^24.0.0",
     "better-sqlite3": "^13.1.1",

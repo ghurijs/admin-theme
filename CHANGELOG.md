@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.1.0-alpha.2
+
+Requires `@ghuri/admin` 0.1.0-alpha.3.
+
+- **Theme toggle** in the top bar (light, dark, follow the system), kept in sync with the user menu; one cycling
+  button on phones.
+- **Date, time and date-time pickers** over the admin's real inputs:
+  - a calendar with month arrows and a month and year list, and a time list;
+  - Today / Now, Clear, and Done for date-times;
+  - loose typing (`1430`, `2:30p`, `Dec 15`) and full keyboard navigation;
+  - values posted in the admin's formats, with date-times labelled UTC.
+  - New settings: `ADMIN_THEME.TIME_FORMAT` (`'12h'` / `'24h'`) and `ADMIN_THEME.TIME_STEP_MINUTES`.
+- **File and image fields:** a card with thumbnail, dimensions, size, Replace and Remove (the admin's clear box); a
+  drop zone with the allowed types; a selected-file row. No upload progress bar: a plain form post reports none.
+- **JSON fields:** line numbers, a validity badge naming the line, Format and Copy. Invalid JSON blocks the save in
+  the browser.
+- **Markdown**, opt-in per field with a `markdown` list on the `ModelAdmin` (or `ADMIN_THEME.MARKDOWN`): toolbar,
+  Write / Preview, word count, ⌘B / ⌘I / ⌘K. The preview renderer escapes HTML first and allows only safe URLs.
+- **Dashboard** from `ADMIN_THEME.DASHBOARD`:
+  - widgets: stat cards with a trend or an attention flag, bar and line charts as inline SVG (with a comparison
+    series and a data table for screen readers), tables, recent actions and quick links;
+  - a period selector passed to each widget;
+  - a widget that fails shows its own error state.
+- **Related objects** (with `@ghuri/admin`'s related-object links):
+  - pencil, plus and eye buttons beside foreign-key and many-to-many fields, as plain links without JavaScript;
+  - change and add open the admin's popup form in a side drawer (dimmed page, Esc / Cancel ask before
+    discarding, errors inside, full screen on phones);
+  - saving updates the plain select, the searchable select or the tag chips, with a confirmation toast.
+- **Single-object actions:**
+  - row actions as a three-dot menu plus one quick action on hover;
+  - change-form actions with the primary one filled and an overflow menu;
+  - submit-line actions in the save bar;
+  - a themed confirmation page for actions that ask first.
+- **Range and multiple-choice filters:** date ranges (presets plus From / To pickers), numeric ranges and
+  searchable multiple choice, as chips with popovers and inside the phone Filters panel.
+- **Row Delete:** the row menu ends with a red Delete, after a divider, when the user may delete the row (the
+  admin's `ResultRow.deleteUrl`). It opens the delete confirmation page.
+- **File limits:** the drop zone lists the extensions of the field's `FileExtensionValidator`s, else its `accept`
+  types (`field.meta.file`), and nothing for a limit the field does not declare. New export: `fileLimitsHint`.
+- **Custom admin sites:** `icon`, `tabs` and `markdown` are read from the `ModelAdmin` of the site rendering the
+  page (`ctx.site`, and `form.modelAdmin` for widgets, inline admins included), so they work on any `AdminSite`.
+  The `ADMIN_THEME` maps remain the fallback. `markdownFields()` now takes the form (`{ model, modelAdmin }`)
+  instead of the model, and `modelIcon()` / `tabsOption()` take a context with `site`.
+- Fixed: on phones the environment badge shrinks to its dot, so the breadcrumb keeps its room.
+- Fixed: a filter popover near the right edge of the page opens from its chip's right side, so it no longer runs
+  off screen when an active filter pushes it there.
+- Fixed: an empty filtered list said "Showing 0–-1 of 0"; number inputs no longer stretch to 600px.
+
 ## 0.1.0-alpha.1
 
 - Fixed: stacked fieldset cards on a change form touched each other; they keep a 24px gap again.

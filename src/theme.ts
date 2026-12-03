@@ -4,6 +4,7 @@ import { ChangeFormPage, Fieldset, InlineFormset, SubmitRow } from './components
 import { ChangeListPage } from './components/changelist'
 import { AppList, Breadcrumbs, CSS_FILE, JS_FILE, MessageList, Page } from './components/layout'
 import {
+  ActionConfirmationPage,
   AppIndexPage,
   AutocompleteResults,
   DatabaseErrorPage,
@@ -16,7 +17,7 @@ import {
   PasswordChangeDonePage,
   PasswordFormPage,
 } from './components/pages'
-import { ErrorList, Widget } from './components/widgets'
+import { ErrorList, RelatedFieldWidgetWrapper, Widget } from './components/widgets'
 import { ADMIN_THEME_CSS } from './generated/css'
 import { ADMIN_THEME_JS } from './static/js'
 
@@ -50,11 +51,13 @@ export const adminTheme: AdminTheme = createTheme({
   ChangeFormPage,
   DeleteConfirmationPage,
   HistoryPage,
+  ActionConfirmationPage,
   Fieldset,
   InlineFormset,
   SubmitRow,
   Widget,
   ErrorList,
+  RelatedFieldWidgetWrapper,
   static: {
     [CSS_FILE]: ADMIN_THEME_CSS,
     [JS_FILE]: ADMIN_THEME_JS,

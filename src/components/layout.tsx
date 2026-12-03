@@ -13,7 +13,7 @@ import {
 } from '@ghuri/admin'
 import type { Child } from 'hono/jsx'
 import { appIcon, Icon, modelIcon } from '../icons'
-import { accentCss, environment, type SidebarBadge, themeSettings } from '../settings'
+import { accentCss, environment, type SidebarBadge, themeSettings, timeSettings } from '../settings'
 
 export const CSS_FILE = 'admin-theme.css'
 export const JS_FILE = 'admin-theme.js'
@@ -569,12 +569,59 @@ function EnvBadge() {
   if (!env) return null
   return (
     <span
+      title={env.label}
       class={`ga-env${env.tone ? ` ga-env-${env.tone}` : ''}`}
       style={env.tone ? undefined : `--ga-env:${env.color}`}
     >
       <span class="ga-env-dot" aria-hidden="true"></span>
-      {env.label}
+      <span class="ga-env-label">{env.label}</span>
     </span>
+  )
+}
+
+const SCHEMES = [
+  { value: 'light', label: 'Light', title: 'Light theme', icon: 'sun' },
+  { value: 'dark', label: 'Dark', title: 'Dark theme', icon: 'moon' },
+  { value: 'auto', label: 'Auto', title: 'Follow the system theme', icon: 'monitor' },
+] as const
+
+/**
+ * The theme toggle in the top bar: three radio buttons (sun, moon, monitor) from 640px up, one button that cycles
+ * on phones. Kept in sync with the switch in the user menu; shown only with JavaScript (it has nothing to do
+ * without it).
+ */
+function TopThemeToggle() {
+  return (
+    <div class="ga-top-theme hidden" data-ga-js-only>
+      <div role="radiogroup" aria-label="Colour theme" class="ga-top-theme-group">
+        {SCHEMES.map((s) => (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={s.value === 'auto' ? 'true' : 'false'}
+            data-ga-theme={s.value}
+            class="ga-top-theme-btn"
+            title={s.title}
+            aria-label={s.title}
+          >
+            <Icon name={s.icon} class="size-4" />
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        class="ga-top-theme-cycle"
+        data-ga-theme-cycle
+        title="Theme: follow the system (tap to change)"
+        aria-label="Theme: follow the system. Change theme"
+      >
+        {SCHEMES.map((s) => (
+          <span data-ga-theme-icon={s.value} class={s.value === 'auto' ? undefined : 'hidden'}>
+            <Icon name={s.icon} class="size-4" />
+          </span>
+        ))}
+      </button>
+    </div>
   )
 }
 
@@ -607,6 +654,7 @@ function TopBar({
       )}
       <div class="min-w-0 flex-1">{crumbs?.length ? <Breadcrumbs crumbs={crumbs} /> : null}</div>
       <EnvBadge />
+      <TopThemeToggle />
       {ctx.siteUrl ? (
         <a href={ctx.siteUrl} class="ga-topbar-link">
           View site
@@ -661,6 +709,30 @@ function Head({ ctx, title, extra }: { ctx: AdminContext; title: string; extra?:
   )
 }
 
+/** Icons the theme's script clones into the widgets it builds (pickers, file rows). */
+const SCRIPT_ICONS = [
+  'calendar',
+  'clock',
+  'chevron-left',
+  'chevron-right',
+  'chevron-down',
+  'check',
+  'file-text',
+  'x',
+]
+
+function ScriptIcons() {
+  return (
+    <template id="ga-icons">
+      {SCRIPT_ICONS.map((n) => (
+        <span data-icon={n}>
+          <Icon name={n} class="size-4" />
+        </span>
+      ))}
+    </template>
+  )
+}
+
 function SkipLink() {
   return (
     <a href="#content-start" class="skip-to-content-link ga-skip">
@@ -712,14 +784,18 @@ export function Page(props: PageProps) {
 
   const withSidebar = ctx.isNavSidebarEnabled && !ctx.isPopup
   const isIndex = props.title === ctx.indexTitle
+  const time = timeSettings()
   return (
     <html lang="en" dir="ltr">
       <Head ctx={ctx} title={props.title} extra={props.extraHead} />
       <body
-        class={`${bodyClass}${withSidebar ? ' ga-has-sidebar' : ''}${ctx.isPopup ? ' ga-popup' : ''}`}
+        class={`${bodyClass}${withSidebar ? ' ga-has-sidebar' : ''}${ctx.isPopup ? ' ga-popup popup' : ''}`}
         data-admin-utc-offset="0"
+        data-ga-time-format={time.format}
+        data-ga-time-step={String(time.step)}
       >
         <SkipLink />
+        <ScriptIcons />
         {withSidebar ? (
           <>
             <div id="ga-backdrop" class="ga-backdrop" data-ga-sidebar-close></div>

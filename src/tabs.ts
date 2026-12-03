@@ -1,5 +1,5 @@
 // Change-form tabs: which fieldsets and inlines share a tab. Opt-in per admin with a `tabs` property on the
-// ModelAdmin (default `admin.site`) or ADMIN_THEME.TABS['app_label.model_name'].
+// ModelAdmin (on the site rendering the page) or ADMIN_THEME.TABS['app_label.model_name'].
 import type { AdminContext, FieldsetView, InlineView } from '@ghuri/admin'
 import { modelAdminFor, modelKey } from './registry'
 import { type TabSpec, type TabsOption, themeSettings } from './settings'
@@ -15,7 +15,7 @@ export interface ResolvedTab {
 }
 
 /** The tabs option for a model's admin, or null when the form has no tabs. */
-export function tabsOption(ctx: Pick<AdminContext, 'siteName'>, model: unknown): TabsOption | null {
+export function tabsOption(ctx: Pick<AdminContext, 'site'>, model: unknown): TabsOption | null {
   const fromAdmin = modelAdminFor(ctx, model)?.tabs
   if (fromAdmin === true || Array.isArray(fromAdmin)) return fromAdmin
   const fromSettings = themeSettings().TABS?.[modelKey(model)]

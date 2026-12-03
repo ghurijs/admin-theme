@@ -1,6 +1,7 @@
 // Icon rendering and resolution. Model icons: `icon` on the ModelAdmin class → ADMIN_THEME.ICONS['app.model']
 // → a guess from the model name → a neutral fallback. App icons: `icon` on the AppConfig →
 // ADMIN_THEME.ICONS['app'] → a guess from the label / name → a folder.
+import type { AdminContext } from '@ghuri/admin'
 import { raw } from 'hono/html'
 import { appConfigFor, modelAdminFor } from '../registry'
 import { themeSettings } from '../settings'
@@ -151,7 +152,7 @@ export function guessModelIcon(...names: Array<string | undefined>): string | nu
 
 /** The icon for a model in the sidebar. */
 export function modelIcon(
-  ctx: { siteName: string },
+  ctx: Pick<AdminContext, 'site'>,
   model: unknown,
   appLabel: string,
   objectName: string,

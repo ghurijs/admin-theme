@@ -12,12 +12,17 @@ import {
 import { apps, CsrfMiddleware, createApp, defineSettings, type Env, path } from '@ghuri/core'
 import { createTestClient } from '@ghuri/core/testing'
 import { createTablesForModels, setupTestDatabase } from '@ghuri/orm/testing'
+import { memoryStorage } from '@ghuri/storage'
 import type { AdminThemeSettings } from '../src/index'
+import { staffSite } from './app/admin'
 import { BlogConfig } from './app/app'
 import { ShopConfig } from './app/shop'
 
 export const BASE_APPS = [ContentTypesConfig, AuthConfig, SessionsConfig, AdminConfig]
 export const APPS = [...BASE_APPS, BlogConfig, ShopConfig]
+
+/** In-memory media storage for file fields. */
+export const media = memoryStorage()
 
 /** The ADMIN_THEME setting; tests mutate it (the setting returns this very object). */
 export const themeSetting: AdminThemeSettings = {}
@@ -33,9 +38,11 @@ export async function setupSite(installedApps: unknown[]) {
     SECRET_KEY: 'admin-theme-test-secret',
     INSTALLED_APPS: installedApps as any,
     MIDDLEWARE: [SessionMiddleware, CsrfMiddleware, AuthenticationMiddleware],
-    ROOT_URLCONF: [path('admin/', admin.site.urls)],
+    ROOT_URLCONF: [path('admin/', admin.site.urls), path('staff/', staffSite.urls)],
     PASSWORD_HASHERS: [new PBKDF2PasswordHasher({ iterations: 1000 })],
     ADMIN_THEME: themeSetting,
+    STORAGES: { default: media },
+    MEDIA_URL: '/media/',
   }))
   const app = createApp(settings)
   await app.setup(env)

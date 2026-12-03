@@ -1,7 +1,10 @@
 // The theme's progressive-enhancement script, served at `<admin>/static/admin-theme.js` next to @ghuri/admin's
 // admin.js (which still drives actions, inlines, prepopulated slugs, autocomplete and the searchable selects).
 // Every page works without it. Browser state lives in localStorage under `ghuri.adminTheme.*`.
-export const ADMIN_THEME_JS = `
+import { ADMIN_THEME_LIB } from './lib'
+import { ADMIN_THEME_WIDGETS_JS } from './widgets'
+
+const SHELL_JS = `
 (function () {
   'use strict';
   var KEY = 'ghuri.adminTheme.';
@@ -14,12 +17,29 @@ export const ADMIN_THEME_JS = `
   // ---- Light / Dark / Auto ------------------------------------------------------------------------
   function applyScheme(s) {
     if (s === 'light' || s === 'dark') root.setAttribute('data-theme', s); else root.removeAttribute('data-theme');
-    $('[data-ga-theme]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-ga-theme') === s)); });
+    $('[data-ga-theme]').forEach(function (b) { var on = b.getAttribute('data-ga-theme') === s; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+    var names = { light: 'light', dark: 'dark', auto: 'follow the system' };
+    $('[data-ga-theme-cycle]').forEach(function (b) {
+      b.setAttribute('data-ga-current', s);
+      b.title = 'Theme: ' + names[s] + ' (tap to change)';
+      b.setAttribute('aria-label', 'Theme: ' + names[s] + '. Change theme');
+      $('[data-ga-theme-icon]', b).forEach(function (i) { i.classList.toggle('hidden', i.getAttribute('data-ga-theme-icon') !== s); });
+    });
   }
   function initScheme() {
     var s = 'auto'; try { s = localStorage.getItem(KEY + 'scheme') || 'auto'; } catch (e) {}
     applyScheme(s);
     $('[data-ga-js-only]').forEach(function (el) { el.classList.remove('hidden'); });
+    function setScheme(v) {
+      try { if (v === 'auto') localStorage.removeItem(KEY + 'scheme'); else localStorage.setItem(KEY + 'scheme', v); } catch (e) {}
+      applyScheme(v);
+    }
+    $('[data-ga-theme-cycle]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var order = ['light', 'dark', 'auto'];
+        setScheme(order[(order.indexOf(b.getAttribute('data-ga-current') || 'auto') + 1) % 3]);
+      });
+    });
     $('[data-ga-theme]').forEach(function (b) {
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-ga-theme');
@@ -184,7 +204,7 @@ export const ADMIN_THEME_JS = `
     if (d && d.matches && d.matches('details[data-ga-popover]') && d.open) closePopovers(d);
   }, true);
   document.addEventListener('click', function (e) {
-    if (!e.target.closest || !e.target.closest('details[data-ga-popover]')) closePopovers(null);
+    if (!e.target.closest || !e.target.closest('details[data-ga-popover], .ga-picker-pop')) closePopovers(null);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
@@ -360,9 +380,21 @@ export const ADMIN_THEME_JS = `
         }
       });
       box.addEventListener('mousedown', function (e) { if (e.target === box || e.target === chips) { e.preventDefault(); input.focus(); } });
+      select.addEventListener('change', function (e) { if (e.isTrusted || !box.contains(document.activeElement)) sync(); });
       sync();
     });
   }
+
+  // A filter popover that would run past the right edge opens from the chip's right side instead
+  // (an active filter makes its chip wider and pushes the ones after it towards the edge).
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d || !d.open || !d.querySelector) return;
+    var m = d.querySelector('.ga-filter-menu');
+    if (!m) return;
+    m.classList.remove('ga-menu-end');
+    if (m.getBoundingClientRect().right > document.documentElement.clientWidth - 8) m.classList.add('ga-menu-end');
+  }, true);
 
   function init() {
     initScheme(); initDrawer(); initNavState(); initPins(); initNavSearch(); initTabs(); initForms(); initChips(document);
@@ -372,3 +404,9 @@ export const ADMIN_THEME_JS = `
   document.addEventListener('htmx:afterSettle', function () { updateSelection(); initChips(document); });
 })();
 `
+
+/**
+ * The theme's script, served at `<admin>/static/admin-theme.js`: the pure helpers (ADMIN_THEME_LIB), the shell and
+ * the form widgets.
+ */
+export const ADMIN_THEME_JS: string = [ADMIN_THEME_LIB, SHELL_JS, ADMIN_THEME_WIDGETS_JS].join('\n')
