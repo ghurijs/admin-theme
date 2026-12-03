@@ -181,8 +181,9 @@ All of them work without JavaScript as plain links and forms.
     discarding typed changes, errors show inside the drawer, and on phones it fills the screen.
   - On save, the option is added and selected, renamed or removed in the plain select, the searchable select or
     the tag chips, and a toast confirms it.
-  - The drawer frames the admin, so set `X_FRAME_OPTIONS: 'SAMEORIGIN'` in settings (the default `'DENY'` makes
-    the theme fall back to a popup window).
+  - The drawer frames the admin's popup page. With `@ghuri/admin` 0.1.0-alpha.4 or later this needs no setting: the
+    admin lets its own origin frame those pages. On 0.1.0-alpha.3, or when a Content-Security-Policy forbids
+    framing, the theme falls back to a popup window.
 - **Row actions** (`actionsRow`): a three-dot menu on every row with Change and each action, plus one quick action
   on hover (the `primary` one, else the first). When the user may delete the row, a red Delete follows a divider
   and opens the admin's delete confirmation page. On phones the menu sits at the end of each row.
