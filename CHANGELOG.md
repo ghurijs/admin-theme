@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: list-editable cells (`listEditable`). A boolean's checkbox stretched into a wide bar, because the 100%-wide
+  widget rule also caught checkboxes and radios; they now keep their own size. A select showed only its first letter,
+  because the auto-sized table cell shrank to fit it; it is now as wide as its longest option. The change form's
+  toggles and fields are unchanged.
+
 ## 0.1.0-alpha.2
 
 Requires `@ghuri/admin` 0.1.0-alpha.3.

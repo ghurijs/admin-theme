@@ -66,6 +66,18 @@ describe('adminTheme', () => {
     }
   })
 
+  it('list-editable cells: a checkbox keeps its size and a select is as wide as its options', () => {
+    // A checkbox caught by the 100%-wide widget rule stretched into a bar in the changelist (`listEditable`).
+    expect(ADMIN_THEME_CSS).toContain(
+      '.ga-widget>:is(input:not([type=checkbox],[type=radio]),textarea,select)',
+    )
+    expect(ADMIN_THEME_CSS).not.toMatch(/\.ga-widget>:is\(input,textarea,select\)/)
+    // A 100%-wide select in an auto-sized table cell shrank to its first letter.
+    expect(ADMIN_THEME_CSS).toContain(
+      '#result_list .ga-widget>select:not([multiple]){width:auto;min-width:max-content}',
+    )
+  })
+
   it('ships a Lucide subset with its licence notice and no CDN', () => {
     expect(Object.keys(LUCIDE).length).toBeGreaterThan(50)
     expect(LUCIDE['file-text']).toMatch(/^<path /)
