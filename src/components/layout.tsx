@@ -347,6 +347,10 @@ function NavApp(p: {
     if (i < NAV_VISIBLE || m.model === currentModel) visible.push(m)
     else extra.push(m)
   })
+  // Where the current model would sit in the hidden list, had it not been lifted out: the script puts it back
+  // there when the list is already open.
+  const currentIndex = app.models.findIndex((m) => m.model === currentModel)
+  const currentAt = currentIndex >= NAV_VISIBLE ? currentIndex - NAV_VISIBLE : -1
   return (
     <details
       class={`app-${app.appLabel} ga-nav-app`}
@@ -367,7 +371,7 @@ function NavApp(p: {
         ))}
         {extra.length ? (
           <li>
-            <details class="ga-nav-more">
+            <details class="ga-nav-more" data-ga-current-at={currentAt === -1 ? undefined : currentAt}>
               <summary class="ga-nav-more-btn">Show {extra.length} more</summary>
               <ul>
                 {extra.map((m) => (

@@ -198,5 +198,8 @@ describe('sidebar', () => {
     expect(current).toBeGreaterThan(-1)
     expect(current).toBeLessThan(more)
     expect(body).toContain('Show 2 more')
+    // The script uses this to put the item back in its own place when the list is already open.
+    expect(body).toMatch(/<details class="ga-nav-more" data-ga-current-at="[0-2]">/)
+    expect((await s.text('/admin/blog/post/')).body).not.toContain('data-ga-current-at')
   })
 })

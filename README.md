@@ -257,7 +257,9 @@ class OrderAdmin extends ModelAdmin<Order> {
 and the searchable selects. The skin keeps the hook classes and ids that script relies on, and restyles what it
 generates.
 
-Browser state lives in `localStorage` under `ghuri.adminTheme.*`: the colour scheme, pinned models and open apps.
+Browser state lives in `localStorage` under `ghuri.adminTheme.*`: the colour scheme, pinned models and open apps. The sidebar's
+scroll position and opened "Show more" lists are kept from page to page in `sessionStorage`, so each tab has its
+own; collapsing an app closes its list again.
 
 ## What is themed
 
