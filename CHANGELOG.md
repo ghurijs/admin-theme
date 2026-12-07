@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.4
+
+- Fixed: the sidebar no longer jumps back to the top when you open a page. Its scroll position is kept from page to
+  page, and so are opened "Show N more" lists, with the clicked item staying in its place in the list. Both are
+  kept per browser tab (`sessionStorage`). Collapsing an app closes its list again.
+
 ## 0.1.0-alpha.3
 
 - Fixed: list-editable cells (`listEditable`). A boolean's checkbox stretched into a wide bar, because the 100%-wide
