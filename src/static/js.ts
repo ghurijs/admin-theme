@@ -1,6 +1,7 @@
 // The theme's progressive-enhancement script, served at `<admin>/static/admin-theme.js` next to @ghuri/admin's
 // admin.js (which still drives actions, inlines, prepopulated slugs, autocomplete and the searchable selects).
-// Every page works without it. Browser state lives in localStorage under `ghuri.adminTheme.*`.
+// Every page works without it. Browser state lives in localStorage under `ghuri.adminTheme.*`; the sidebar's
+// scroll position and opened "Show more" lists live in sessionStorage, so each tab keeps its own.
 import { ADMIN_THEME_LIB } from './lib'
 import { ADMIN_THEME_WIDGETS_JS } from './widgets'
 
@@ -77,8 +78,23 @@ const SHELL_JS = `
         if (menu) { menu.open = true; var s = menu.querySelector('summary'); if (s) s.focus(); }
       });
     });
-    var current = sidebar.querySelector('.ga-nav [aria-current="page"]');
+  }
+
+  // ---- sidebar scroll: kept from page to page, per tab ----------------------------------------------
+  // Runs after the apps and pins are restored, because both change the list's height.
+  function initNavScroll() {
+    var box = document.querySelector('.ga-sidebar-scroll');
+    if (!box) return;
+    var saved = null;
+    try { saved = sessionStorage.getItem(KEY + 'navScroll'); } catch (e) {}
+    if (saved !== null && !isNaN(parseInt(saved, 10))) box.scrollTop = parseInt(saved, 10);
+    // Only moves the list when the current page's item is out of sight (a link followed from the page itself).
+    var current = box.querySelector('.ga-nav [aria-current="page"]');
     if (current && current.scrollIntoView) current.scrollIntoView({ block: 'nearest' });
+    function remember() { try { sessionStorage.setItem(KEY + 'navScroll', String(Math.round(box.scrollTop))); } catch (e) {} }
+    var timer = null;
+    box.addEventListener('scroll', function () { if (timer) clearTimeout(timer); timer = setTimeout(remember, 100); }, { passive: true });
+    window.addEventListener('pagehide', remember);
   }
 
   // ---- nav: remembered app state, pins -------------------------------------------------------------
@@ -89,6 +105,28 @@ const SHELL_JS = `
       if (d.hasAttribute('data-ga-current')) d.open = true;
       else if (label in state) d.open = !!state[label];
       d.addEventListener('toggle', function () { state[label] = d.open; save('apps', state); });
+    });
+    initNavMore();
+  }
+  // "Show N more" stays open from page to page (per tab), until its app is collapsed.
+  function initNavMore() {
+    var more = {};
+    try { more = JSON.parse(sessionStorage.getItem(KEY + 'navMore') || '{}') || {}; } catch (e) {}
+    function keep() { try { sessionStorage.setItem(KEY + 'navMore', JSON.stringify(more)); } catch (e) {} }
+    $('details[data-ga-app]').forEach(function (app) {
+      var label = app.getAttribute('data-ga-app');
+      var d = app.querySelector('details.ga-nav-more');
+      if (!d) { if (more[label]) { delete more[label]; keep(); } return; }
+      if (more[label]) {
+        d.open = true;
+        // The server lifted the current page's item out of the hidden list; with the list open it goes back
+        // to its own place, so the rows stay where they were when it was clicked.
+        var at = parseInt(d.getAttribute('data-ga-current-at'), 10);
+        var holder = d.parentNode, lifted = holder && holder.previousElementSibling, list = d.querySelector('ul');
+        if (!isNaN(at) && lifted && list) list.insertBefore(lifted, list.children[at] || null);
+      }
+      d.addEventListener('toggle', function () { if (d.open) more[label] = true; else delete more[label]; keep(); });
+      app.addEventListener('toggle', function (e) { if (e.target === app && !app.open && d.open) d.open = false; });
     });
   }
   function initPins() {
@@ -397,7 +435,7 @@ const SHELL_JS = `
   }, true);
 
   function init() {
-    initScheme(); initDrawer(); initNavState(); initPins(); initNavSearch(); initTabs(); initForms(); initChips(document);
+    initScheme(); initDrawer(); initNavState(); initPins(); initNavScroll(); initNavSearch(); initTabs(); initForms(); initChips(document);
     updateSelection();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

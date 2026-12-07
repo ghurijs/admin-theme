@@ -242,6 +242,10 @@ describe('the served script', () => {
     expect(ADMIN_THEME_JS.startsWith(ADMIN_THEME_LIB)).toBe(true)
     expect(ADMIN_THEME_JS).toContain('enhancePicker')
     expect(ADMIN_THEME_JS).toContain('data-ga-theme-cycle')
+    // The sidebar's scroll position is restored after the apps and pins, which change its height.
+    expect(ADMIN_THEME_JS).toMatch(/initNavState\(\); initPins\(\); initNavScroll\(\);/)
+    expect(ADMIN_THEME_JS).toContain("sessionStorage.setItem(KEY + 'navScroll'")
+    expect(ADMIN_THEME_JS).toContain("sessionStorage.setItem(KEY + 'navMore'")
     expect(() => new Function(ADMIN_THEME_JS)).not.toThrow()
   })
 })
