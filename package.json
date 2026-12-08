@@ -38,7 +38,7 @@
   ],
   "sideEffects": false,
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "build:css": "tailwindcss -i src/styles/admin-theme.css -o .tailwind/admin-theme.css --minify && node scripts/embed-css.mjs",
@@ -55,7 +55,7 @@
   "peerDependencies": {
     "@ghuri/admin": "^0.1.0-alpha.3",
     "@ghuri/core": "^0.1.0-alpha.0",
-    "hono": "^4.13.0"
+    "hono": "^5.0.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",
@@ -68,7 +68,7 @@
     "@types/node": "^24.0.0",
     "better-sqlite3": "^13.1.1",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.0",
+    "hono": "^5.0.0",
     "lucide-static": "^1.85.0",
     "tailwindcss": "^4.3.5",
     "tsup": "^8.5.1",
