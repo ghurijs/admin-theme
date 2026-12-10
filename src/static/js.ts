@@ -434,12 +434,27 @@ const SHELL_JS = `
     if (m.getBoundingClientRect().right > document.documentElement.clientWidth - 8) m.classList.add('ga-menu-end');
   }, true);
 
+  // ---- change list summary: hidden per model, across the in-place list updates -------------------------
+  function initSummary() {
+    var d = document.getElementById('ga-list-summary');
+    if (!d || d.getAttribute('data-ga-ready')) return;
+    d.setAttribute('data-ga-ready', '1');
+    var key = d.getAttribute('data-ga-summary') || '';
+    var hidden = load('summaryHidden', {});
+    if (hidden[key]) d.open = false;
+    d.addEventListener('toggle', function () {
+      var h = load('summaryHidden', {});
+      if (d.open) delete h[key]; else h[key] = 1;
+      save('summaryHidden', h);
+    });
+  }
+
   function init() {
-    initScheme(); initDrawer(); initNavState(); initPins(); initNavScroll(); initNavSearch(); initTabs(); initForms(); initChips(document);
+    initScheme(); initDrawer(); initNavState(); initPins(); initNavScroll(); initNavSearch(); initTabs(); initForms(); initChips(document); initSummary();
     updateSelection();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  document.addEventListener('htmx:afterSettle', function () { updateSelection(); initChips(document); });
+  document.addEventListener('htmx:afterSettle', function () { updateSelection(); initChips(document); initSummary(); });
 })();
 `
 

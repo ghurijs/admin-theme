@@ -200,6 +200,34 @@ describe('Markdown preview', () => {
     expect(md.wordCount('## Launch notes\nGhuri runs on **Workers**.')).toBe(6)
     expect(md.wordCount('   ')).toBe(0)
   })
+
+  it('keeps an undo history where a run of typing is one step', () => {
+    const h = md.history({ v: '', s: 0, e: 0 })
+    expect(h.canUndo()).toBe(false)
+    expect(h.undo()).toBeNull()
+    h.record({ v: 'h', s: 1, e: 1 }, false)
+    h.record({ v: 'he', s: 2, e: 2 }, true) // the first of a run starts a step
+    h.record({ v: 'hey', s: 3, e: 3 }, true) // and the rest join it
+    h.record({ v: '**hey**', s: 2, e: 5 }, false) // a toolbar command
+    expect(h.undo()).toMatchObject({ v: 'hey', s: 3, e: 3 })
+    expect(h.undo()).toMatchObject({ v: 'h' })
+    expect(h.redo()).toMatchObject({ v: 'hey' })
+    expect(h.canRedo()).toBe(true)
+    h.record({ v: 'hey', s: 0, e: 3 }, false) // same text: only the selection moves
+    expect(h.canRedo()).toBe(true)
+    h.record({ v: 'hey!', s: 4, e: 4 }, true) // an edit after undo drops the redo steps
+    expect(h.canRedo()).toBe(false)
+    expect(h.undo()).toMatchObject({ v: 'hey', s: 0, e: 3 })
+    expect(h.undo()).toMatchObject({ v: 'h' })
+    expect(h.undo()).toMatchObject({ v: '' })
+    expect(h.undo()).toBeNull()
+  })
+
+  it('caps the undo history', () => {
+    const h = md.history({ v: '0', s: 0, e: 0 }, 3)
+    for (const v of ['1', '2', '3', '4']) h.record({ v, s: 0, e: 0 }, false)
+    expect([h.undo()?.v, h.undo()?.v, h.undo()]).toEqual(['3', '2', null])
+  })
 })
 
 describe('JSON validation', () => {

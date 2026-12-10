@@ -3,6 +3,8 @@
 import type { AdminContext } from '@ghuri/admin'
 import { setting } from '@ghuri/core'
 import type { DashboardSetting, DashboardWidget } from './dashboard'
+import type { ReportPage } from './reports'
+import type { MarkdownUploadSettings } from './uploads'
 
 /** A sidebar count: a plain number, or a number with a tone (`attention` amber, `danger` red pill). */
 export type SidebarBadge =
@@ -55,10 +57,20 @@ export interface AdminThemeSettings {
    */
   MARKDOWN?: Record<string, string[]>
   /**
+   * Image uploads from the Markdown editor (button, drop and paste): the folder, size limit and storage alias,
+   * or `false` to turn them off. Needs `themeUrls()` in the URLconf and @ghuri/storage.
+   */
+  MARKDOWN_UPLOADS?: MarkdownUploadSettings | false
+  /**
    * Widgets of the index page (stat cards, charts, tables, recent actions, quick links), each fed by an async
    * function given the chosen period. Unset: the index stays the app and model list.
    */
   DASHBOARD?: DashboardSetting | DashboardWidget[]
+  /**
+   * Report pages: each has a sidebar entry and is built from the dashboard's widgets, with its own filters and
+   * an optional permission. Needs `themeUrls()` in the URLconf, before the admin's urls.
+   */
+  PAGES?: ReportPage[]
 }
 
 /** The picker settings, validated. */

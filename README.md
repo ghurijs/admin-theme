@@ -67,6 +67,8 @@ ADMIN_THEME: {
   TIME_STEP_MINUTES: 15,                  // times listed by the pickers (default 30); any time can be typed
   MARKDOWN: { 'shop.product': ['description'] },                      // see "Form widgets" below
   DASHBOARD: { widgets: [/* … */] },                                  // see "Dashboard" below
+  PAGES: [{ slug: 'revenue', title: 'Revenue', widgets: [/* … */] }], // see "Report pages" below
+  MARKDOWN_UPLOADS: { maxSize: 2 * 1024 * 1024 },                     // see "Image uploads" below
 }
 ```
 
@@ -127,8 +129,8 @@ JavaScript. With JavaScript:
   }
   ```
 
-  The field gets a toolbar (heading, bold, italic, link, list, quote, code, image), Write / Preview tabs, a word
-  count, and the shortcuts ⌘B / ⌘I / ⌘K (Ctrl on Windows and Linux). The text is stored as plain Markdown.
+  The field gets a toolbar (undo, redo, heading, bold, italic, link, list, quote, code, image), Write / Preview
+  tabs, a word count, and the shortcuts ⌘B / ⌘I / ⌘K, ⌘Z to undo and ⇧⌘Z to redo (Ctrl on Windows and Linux). The text is stored as plain Markdown.
   The preview is rendered in the browser by a small renderer that escapes all HTML first. Links and images keep
   only `http(s)`, `mailto` and relative URLs; `javascript:` and `data:` URLs become `#`.
 
@@ -160,14 +162,143 @@ DASHBOARD: {
 ```
 
 - **Stat cards** take an optional `trend` (percent against the previous period), `invertTrend` (when a fall is
-  good news), `attention` (`true` or your own label), `hint` and `href`.
-- **Charts** are drawn as inline SVG; no chart library is loaded. A second series is drawn as the comparison. Each
-  chart has an accessible summary and a data table for screen readers.
+  good news), `attention` (`true` or your own label), `hint`, `href` and `sparkline` (recent values, oldest first,
+  drawn as a small line coloured by the trend).
+- **Charts** are drawn as inline SVG; no chart library is loaded. Each chart has an accessible summary and a data
+  table for screen readers. `kind` is:
+  - `bar` (default): one series, or two with the second as the comparison. With `stacked: true`, up to five
+    series are stacked on each label, one colour each.
+  - `line`: one series, or two with the second as a dashed comparison; three to five series get a colour each.
+  - `area`: a line filled underneath.
+  - `donut`: the first series' values as shares, one slice per label, largest first. Past five slices the
+    smallest fold into "Other". The total sits in the middle.
+- **Progress** (`type: 'progress'`) returns `{ items: [{ label, value, total, text?, tone?, href? }] }`. A bar
+  turns amber from 75% of its total and red from 90%, unless `tone` (`accent`, `attention`, `danger`, `success`)
+  says otherwise.
+- **Tracker** (`type: 'tracker'`) returns `{ items: [{ label, status, href? }], labels?, hint? }`: one square per
+  item, coloured by `status` (`ok`, `warn`, `fail`, `none`). `labels` renames the statuses in the legend.
+- **Filters:** `filters` adds selectors beside the period. Each has a `key`, a `label` and `choices` (a list, or
+  a function of the admin context that returns one). Every widget's function receives the chosen values as
+  `filters[key]`, or `null` for "All":
+
+  ```ts
+  DASHBOARD: {
+    filters: [
+      { key: 'store', label: 'Store', icon: 'store', choices: async () => (await Store.objects.all()).map((s) => ({ value: String(s.pk), label: s.name })) },
+      { key: 'plan', label: 'Plan', default: 'growth', choices: [{ value: 'growth', label: 'Growth' }, { value: 'scale', label: 'Scale' }] },
+    ],
+    widgets: [
+      { type: 'stat', title: 'Sales', data: ({ period, filters }) => salesCount(period, filters.store, filters.plan) },
+    ],
+  }
+  ```
+
+  `allLabel` renames the "All" choice, `allLabel: false` removes it, and `default` is the value used until one is
+  chosen. The values live in the query string, so a filtered dashboard can be bookmarked.
 - **Sizes:** widgets sit in a 12-column grid. `span` is `quarter`, `third`, `half`, `two-thirds` or `full`, and
   `rows` sets the height (a chart covers 2 rows, so two side widgets stack beside it).
 - **Errors:** a widget whose function throws shows its own error state; the rest of the page renders. The error
   text is shown only with `DEBUG`.
 - Without `DASHBOARD`, the index stays the app and model list.
+
+## Summary above a change list
+
+A `ModelAdmin` can put a few numbers and a chart above its list. They are computed on the same rows as the table:
+the admin's queryset with the search and the filters applied, across all pages.
+
+```ts
+import type { ListSummaryWidget } from '@ghuri/admin-theme'
+
+class PlanSaleAdmin extends ModelAdmin<PlanSale> {
+  listCharts: ListSummaryWidget[] = [
+    { type: 'stat', title: 'Sales', data: async ({ queryset }) => ({ value: await queryset.count() }) },
+    { type: 'stat', title: 'Revenue', async data({ queryset }) {
+        const { total } = await queryset.aggregate({ total: Sum('amount') })
+        return { value: `BDT ${total ?? 0}`, hint: 'sum of amount' }
+    } },
+    { type: 'chart', title: 'Sales per day', hint: 'by created at', async data({ queryset }) {
+        return { labels: [/* days */], series: [{ label: 'Sales', values: [/* counts */] }] }
+    } },
+  ]
+}
+```
+
+- A widget is a `stat` (`{ value, hint? }`) or a `chart` (`bar`, `line` or `area`, optionally `stacked`).
+- Each function receives `{ ctx, queryset, cl }`. Changing a filter, searching or clearing them updates the
+  numbers, the chart and the rows together, in place when htmx is loaded.
+- The strip can be hidden; that is remembered per model in the browser. It is left out of popups.
+- A widget whose function throws shows its own error and leaves the list working.
+
+## Report pages
+
+Pages of your own, built from the dashboard's widgets, each with a sidebar entry:
+
+```ts
+// settings.ts
+ADMIN_THEME: {
+  PAGES: [
+    {
+      slug: 'revenue',
+      title: 'Revenue',
+      subtitle: 'Plan sales and renewals, by plan and store',
+      icon: 'chart-column',
+      permission: 'billing.view_plansale',
+      filters: [{ key: 'plan', label: 'Plan', choices: [/* … */] }],
+      widgets: [
+        { type: 'stat', title: 'Revenue', data: ({ period, filters }) => revenue(period, filters.plan) },
+        { type: 'table', title: 'Top stores', exportable: true, data: ({ period }) => topStores(period) },
+      ],
+    },
+  ],
+}
+```
+
+```ts
+// urls.ts: before the admin's own urls, whose catch-all would otherwise answer first
+import { themeUrls } from '@ghuri/admin-theme'
+
+export const urlpatterns = [
+  path('admin/', include(themeUrls())),
+  path('admin/', admin.site.urls),
+]
+```
+
+- **URL:** a page lives at `<where you mounted themeUrls()>/reports/<slug>/`. Without `themeUrls()` in the URLconf
+  the pages have no URL and are not listed.
+- **Sidebar:** pages are listed under "Reports", or under their own `section`, and are found by the sidebar search.
+- **Access:** only staff reach a page (the admin site's own check, so others go to the login page). `permission`
+  narrows it further: a permission name, or a function of the admin context. A user without that permission does
+  not see the page in the sidebar and gets a 403.
+- **Filters and period:** as on the dashboard. `period: false` removes the period selector.
+- **CSV:** a table widget with `exportable: true` gets an "Export CSV" link that downloads its rows with the
+  current filters. Text cells that a spreadsheet would run as a formula are quoted.
+- For a custom `AdminSite`, pass it: `themeUrls(mySite)`.
+
+## Image uploads in the Markdown editor
+
+With `themeUrls()` in the URLconf (see "Report pages" above) and `@ghuri/storage` installed, the Markdown
+editor uploads images: its Image button opens a file picker, and an image dropped on the editor or pasted from
+the clipboard is uploaded too. The text gets `![name](url)` once the upload is done. Without `themeUrls()`, the
+button inserts an empty image link as before.
+
+```ts
+ADMIN_THEME: {
+  MARKDOWN_UPLOADS: {
+    dir: 'admin-uploads',       // folder in the storage (default)
+    maxSize: 5 * 1024 * 1024,   // bytes (default 5 MB)
+    storage: 'default',         // alias in STORAGES (default: the default storage)
+  },
+  // MARKDOWN_UPLOADS: false turns uploads off
+}
+```
+
+- **Where files go:** `<dir>/<year>/<month>/<random>.<ext>` in the storage. The URL in the text is the storage's
+  own (`storage.url(name)`), so the images show on a public site only when that storage is publicly readable.
+- **What is accepted:** PNG, JPEG, GIF and WebP, decided by the file's bytes; the name and type the browser sends
+  are ignored. SVG is refused, because it can carry scripts.
+- **Who may upload:** staff of the admin site, with the CSRF token.
+- **Not tracked:** an uploaded file stays in the storage when its image is removed from the text or the object
+  is deleted.
 
 ## Related objects, actions and filters
 
@@ -257,7 +388,8 @@ class OrderAdmin extends ModelAdmin<Order> {
 and the searchable selects. The skin keeps the hook classes and ids that script relies on, and restyles what it
 generates.
 
-Browser state lives in `localStorage` under `ghuri.adminTheme.*`: the colour scheme, pinned models and open apps. The sidebar's
+Browser state lives in `localStorage` under `ghuri.adminTheme.*`: the colour scheme, pinned models, open apps and
+hidden change list summaries. The sidebar's
 scroll position and opened "Show more" lists are kept from page to page in `sessionStorage`, so each tab has its
 own; collapsing an app closes its list again.
 
@@ -292,9 +424,17 @@ Two slots keep `@ghuri/admin`'s default component:
   `EnvironmentColor`.
 - Widgets: `markdownFields`, `humanSize`, `acceptHint`, `fileLimitsHint`, and `ADMIN_THEME_LIB` (the browser helpers for date maths,
   parsing, Markdown and JSON, as served inside `admin-theme.js`).
-- Dashboard: `Dashboard`, `Chart`, `dashboardSetting`, `resolvePeriod`, `DEFAULT_PERIODS`, and the widget and data
-  types (`DashboardSetting`, `DashboardWidget`, `StatWidget`, `ChartWidget`, `TableWidget`, `RecentActionsWidget`,
-  `LinksWidget`, `DashboardQuery`, `DashboardPeriod`, …).
+- Dashboard: `Dashboard`, `Chart`, `dashboardSetting`, `resolvePeriod`, `DEFAULT_PERIODS`, `donutSlices`,
+  `tableCsv`, `MAX_SERIES`, and the widget and data types (`DashboardSetting`, `DashboardWidget`, `StatWidget`,
+  `ChartWidget`, `ProgressWidget`, `TrackerWidget`, `TableWidget`, `RecentActionsWidget`, `LinksWidget`,
+  `DashboardQuery`, `DashboardPeriod`, `DashboardFilter`, …).
+- Change list summary: `listCharts`, and the types `ListSummaryWidget`, `ListStat`, `ListChart`,
+  `ListSummaryQuery`.
+- URLs: `themeUrls` (report pages and the image upload).
+- Image uploads: `uploadImageView`, `uploadUrl`, `uploadSettings`, `UPLOAD_URL_NAME`, `UPLOAD_FORMATS`, and the
+  type `MarkdownUploadSettings`.
+- Report pages: `reportUrls`, `reportPages`, `reportUrl`, `canViewReport`, `ReportPageView`, `REPORT_URL_NAME`,
+  and the type `ReportPage`.
 
 ## Limits
 

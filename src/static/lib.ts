@@ -233,6 +233,29 @@ export const ADMIN_THEME_LIB = `
     var words = String(src || '').replace(/[#>*_\`~\\[\\]()!-]/g, ' ').trim();
     return words ? words.split(/\\s+/).filter(function (t) { return /[\\p{L}\\p{N}]/u.test(t); }).length : 0;
   }
+  /**
+   * An undo history of editor states ({ v: text, s, e: selection }). record() adds a state, or with merge
+   * replaces the newest one when that one was merged too and nothing was undone since (a run of typing is one
+   * step); a state with the
+   * same text only moves the selection. undo() and redo() return the state to show, or null.
+   */
+  function history(first, limit) {
+    var stack = [first], at = 0, max = limit || 200, live = false;
+    return {
+      record: function (state, merge) {
+        if (state.v === stack[at].v) { stack[at].s = state.s; stack[at].e = state.e; return; }
+        stack.length = at + 1;
+        state.m = !!merge;
+        if (merge && live && stack[at].m) stack[at] = state;
+        else { stack.push(state); if (stack.length > max) stack.shift(); at = stack.length - 1; }
+        live = true;
+      },
+      undo: function () { live = false; return at > 0 ? stack[--at] : null; },
+      redo: function () { live = false; return at < stack.length - 1 ? stack[++at] : null; },
+      canUndo: function () { return at > 0; },
+      canRedo: function () { return at < stack.length - 1; },
+    };
+  }
 
   // ---- JSON ---------------------------------------------------------------------------------------
   /** { ok, empty } or { ok: false, line, column, message } for a JSON text (empty text is valid). */
@@ -305,7 +328,7 @@ export const ADMIN_THEME_LIB = `
     timeSlots: timeSlots, parseISODateTime: parseISODateTime, toISODateTime: toISODateTime,
     formatDateTime: formatDateTime, parseDateTime: parseDateTime,
   };
-  window.GhuriAdminTheme.md = { escapeHtml: escapeHtml, safeUrl: safeUrl, inline: inline, render: renderMarkdown, wordCount: wordCount };
+  window.GhuriAdminTheme.md = { escapeHtml: escapeHtml, safeUrl: safeUrl, inline: inline, render: renderMarkdown, wordCount: wordCount, history: history };
   window.GhuriAdminTheme.json = { check: checkJson, format: formatJson };
 })(window);
 `

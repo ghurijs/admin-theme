@@ -13,6 +13,7 @@ import {
 } from '@ghuri/admin'
 import type { Child } from 'hono/jsx'
 import { appIcon, Icon, modelIcon } from '../icons'
+import { visibleReports } from '../reports'
 import { accentCss, environment, type SidebarBadge, themeSettings, timeSettings } from '../settings'
 
 export const CSS_FILE = 'admin-theme.css'
@@ -407,6 +408,12 @@ async function SidebarNav({
   const apps = ctx.availableApps
   const total = apps.reduce((n, a) => n + a.models.length, 0)
   const simple = total <= SIMPLE_NAV_MAX_MODELS && apps.length <= SIMPLE_NAV_MAX_APPS
+  let reports: Awaited<ReturnType<typeof visibleReports>> = []
+  try {
+    reports = await visibleReports(ctx)
+  } catch {
+    reports = []
+  }
   return (
     <nav aria-label="Main" id="ga-nav" class="ga-nav">
       <a href={ctx.urls.index} class="ga-nav-link" aria-current={isIndex ? 'page' : undefined}>
@@ -417,6 +424,33 @@ async function SidebarNav({
         <p class="ga-nav-section-label">Pinned</p>
         <ul data-ga-pinned-list></ul>
       </div>
+      {reports.map((group) => (
+        <div class="ga-nav-section ga-nav-reports">
+          <p class="ga-nav-section-label">{group.section}</p>
+          <ul>
+            {group.links.map((l) => {
+              const icon = l.page.icon ?? 'chart-column'
+              return (
+                <li
+                  class="ga-nav-li"
+                  data-ga-nav-item
+                  data-key={`page.${l.page.slug}`}
+                  data-app={group.section}
+                  data-name={l.page.title}
+                  data-url={l.url}
+                  data-icon={icon}
+                >
+                  <a href={l.url} class="ga-nav-link" aria-current={l.current ? 'page' : undefined}>
+                    <Icon name={icon} class="ga-nav-icon" />
+                    <span class="truncate">{l.page.title}</span>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+      {reports.length && !simple ? <p class="ga-nav-section-label">Models</p> : null}
       <div class={simple ? 'ga-nav-simple' : 'ga-nav-apps'}>
         {apps.map((app) => (
           <NavApp ctx={ctx} app={app} currentModel={currentModel} badges={badges} simple={simple} />

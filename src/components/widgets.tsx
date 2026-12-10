@@ -13,6 +13,7 @@ import {
 import { Icon } from '../icons'
 import { markdownFields } from '../registry'
 import { themeSettings } from '../settings'
+import { uploadSettings, uploadUrl } from '../uploads'
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i
 
@@ -208,6 +209,8 @@ function JsonWidget(props: WidgetProps) {
 }
 
 const MD_TOOLS = [
+  { cmd: 'undo', label: 'Undo (⌘Z)', icon: 'undo-2' },
+  { cmd: 'redo', label: 'Redo (⇧⌘Z)', icon: 'redo-2' },
   { cmd: 'heading', label: 'Heading', glyph: 'H' },
   { cmd: 'bold', label: 'Bold (⌘B)', glyph: 'B' },
   { cmd: 'italic', label: 'Italic (⌘I)', icon: 'italic' },
@@ -221,9 +224,16 @@ const MD_TOOLS = [
 function MarkdownWidget(props: WidgetProps) {
   const DefaultWidget = defaultTheme.Widget
   const id = `id_${props.form.addPrefix(props.field.name)}`
+  // With the upload view mounted, the Image button, a drop and a paste upload; without it the button adds a link.
+  const upload = uploadUrl()
   return (
     <div class="ga-widget ga-widget-textarea ga-widget-markdown">
-      <div class="ga-md" data-ga-md>
+      <div
+        class="ga-md"
+        data-ga-md
+        data-ga-md-upload={upload ?? undefined}
+        data-ga-md-max={upload ? uploadSettings()?.maxSize : undefined}
+      >
         <div class="ga-md-bar hidden" data-ga-js-only>
           <div role="toolbar" aria-label="Formatting" aria-controls={id} class="ga-md-tools">
             {MD_TOOLS.map((t) => (
@@ -280,7 +290,8 @@ function MarkdownWidget(props: WidgetProps) {
           <span>
             Markdown · <span data-ga-md-words>0</span> words
           </span>
-          <span class="max-sm:hidden">⌘B bold · ⌘I italic · ⌘K link</span>
+          <span class="ga-md-status" data-ga-md-status role="status"></span>
+          <span class="max-sm:hidden">⌘B bold · ⌘I italic · ⌘K link · ⌘Z undo</span>
         </div>
       </div>
     </div>

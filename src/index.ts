@@ -1,12 +1,23 @@
 // @ghuri/admin-theme — a modern Tailwind skin for @ghuri/admin. Workers-safe: the stylesheet is compiled when
 // the package is built and shipped as a string; icons are inline SVG; nothing touches the file system or a CDN.
 export { AdminThemeConfig } from './app'
+export {
+  type ListChart,
+  type ListStat,
+  type ListStatData,
+  type ListSummaryQuery,
+  type ListSummaryWidget,
+  listCharts,
+} from './components/changelist'
 export { acceptHint, fileLimitsHint, humanSize } from './components/widgets'
 export {
+  type BoardSpec,
   Chart,
   type ChartData,
+  type ChartKind,
   type ChartWidget,
   Dashboard,
+  type DashboardFilter,
   type DashboardPeriod,
   type DashboardQuery,
   type DashboardSetting,
@@ -14,7 +25,13 @@ export {
   type DashboardWidget,
   DEFAULT_PERIODS,
   dashboardSetting,
+  donutSlices,
+  type FilterChoice,
   type LinksWidget,
+  MAX_SERIES,
+  type ProgressData,
+  type ProgressItem,
+  type ProgressWidget,
   type QuickLink,
   type RecentActionsWidget,
   resolvePeriod,
@@ -23,6 +40,11 @@ export {
   type TableCell,
   type TableData,
   type TableWidget,
+  type TrackerData,
+  type TrackerItem,
+  type TrackerStatus,
+  type TrackerWidget,
+  tableCsv,
 } from './dashboard'
 export { ADMIN_THEME_CSS } from './generated/css'
 export {
@@ -37,6 +59,15 @@ export {
 } from './icons'
 export { markdownFields } from './registry'
 export {
+  canViewReport,
+  REPORT_URL_NAME,
+  type ReportPage,
+  ReportPageView,
+  reportPages,
+  reportUrl,
+  reportUrls,
+} from './reports'
+export {
   type AdminThemeSettings,
   type EnvironmentColor,
   type SidebarBadge,
@@ -49,3 +80,14 @@ export { ADMIN_THEME_JS } from './static/js'
 export { ADMIN_THEME_LIB } from './static/lib'
 export { type ResolvedTab, resolveTabs, tabsOption } from './tabs'
 export { ADMIN_THEME_CSS_FILE, ADMIN_THEME_JS_FILE, adminTheme } from './theme'
+export {
+  DEFAULT_UPLOAD_DIR,
+  DEFAULT_UPLOAD_MAX_SIZE,
+  type MarkdownUploadSettings,
+  UPLOAD_FORMATS,
+  UPLOAD_URL_NAME,
+  uploadImageView,
+  uploadSettings,
+  uploadUrl,
+} from './uploads'
+export { themeUrls } from './urls'
