@@ -695,7 +695,7 @@ export const ADMIN_THEME_WIDGETS_JS = `
   }
   window.addEventListener('message', function (e) {
     if (e.origin !== window.location.origin || !e.data || typeof e.data !== 'object') return;
-    if (drawer && e.source === drawer.frame.contentWindow && e.data.type === drawer.wrap.getAttribute('data-popup-message')) {
+    if (drawer && drawer.wrap && e.source === drawer.frame.contentWindow && e.data.type === drawer.wrap.getAttribute('data-popup-message')) {
       var d = drawer;
       respond(d, e.data);
       closeDrawer(true);
@@ -720,6 +720,81 @@ export const ADMIN_THEME_WIDGETS_JS = `
       openDrawer(wrap, a);
     });
   }
+
+
+  // ---- quick view: an object's details beside the change list (ModelAdmin.quickView) ---------------
+  // Opened from a row's eye button or a click on the row's free space; ↑ ↓ move to the previous / next row.
+  function quickRows() { return $('#result_list tr[data-ga-quick-url]'); }
+  function openQuick(row) {
+    if (drawer) closeDrawer(true);
+    var rows = quickRows(), index = rows.indexOf(row);
+    if (index < 0) return;
+    var root = el('div', 'ga-drawer-root');
+    var backdrop = el('div', 'ga-drawer-backdrop');
+    var panel = el('section', 'ga-drawer is-quick');
+    panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Quick view');
+    var head = el('header', 'ga-drawer-head');
+    var nav = el('div', 'ga-drawer-nav');
+    var up = el('button', 'ga-icon-btn'); up.type = 'button'; up.setAttribute('aria-label', 'Previous'); up.appendChild(icon('chevron-up'));
+    var down = el('button', 'ga-icon-btn'); down.type = 'button'; down.setAttribute('aria-label', 'Next'); down.appendChild(icon('chevron-down'));
+    var where = el('span', 'ga-drawer-sub');
+    nav.appendChild(up); nav.appendChild(down); nav.appendChild(where);
+    var x = el('button', 'ga-icon-btn ga-drawer-x'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.appendChild(icon('x'));
+    head.appendChild(nav); head.appendChild(x);
+    var body = el('div', 'ga-drawer-body');
+    var frame = el('iframe', 'ga-drawer-frame'); frame.title = 'Quick view';
+    var loading = el('p', 'ga-drawer-loading', 'Loading…');
+    body.appendChild(loading); body.appendChild(frame);
+    panel.appendChild(head); panel.appendChild(body);
+    root.appendChild(backdrop); root.appendChild(panel);
+    document.body.appendChild(root);
+    drawer = { root: root, frame: frame, select: null, wrap: null, opener: row.querySelector('[data-ga-quick-view]') || row, model: '', kind: 'quick', dirty: false };
+    document.documentElement.classList.add('ga-drawer-open');
+    function go(i) {
+      rows = quickRows();
+      if (i < 0 || i >= rows.length) return;
+      rows.forEach(function (r) { r.classList.remove('is-peeked'); });
+      index = i; rows[i].classList.add('is-peeked');
+      rows[i].scrollIntoView({ block: 'nearest' });
+      frame.src = rows[i].getAttribute('data-ga-quick-url');
+      where.textContent = (i + 1) + ' of ' + rows.length + ' · ↑ ↓ to move';
+      up.disabled = i === 0; down.disabled = i === rows.length - 1;
+    }
+    function close() { quickRows().forEach(function (r) { r.classList.remove('is-peeked'); }); closeDrawer(true); }
+    function key(k) {
+      if (k === 'ArrowUp') go(index - 1);
+      else if (k === 'ArrowDown') go(index + 1);
+      else if (k === 'Escape') close();
+    }
+    go(index);
+    requestAnimationFrame(function () { root.classList.add('is-open'); });
+    x.focus();
+    backdrop.addEventListener('click', close);
+    x.addEventListener('click', close);
+    up.addEventListener('click', function () { go(index - 1); });
+    down.addEventListener('click', function () { go(index + 1); });
+    root.addEventListener('keydown', function (e) {
+      if (['ArrowUp', 'ArrowDown', 'Escape'].indexOf(e.key) >= 0) { e.preventDefault(); e.stopPropagation(); key(e.key); }
+    });
+    frame.addEventListener('load', function () { loading.remove(); });
+    drawer.quickKey = key;
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== window.location.origin || !e.data || e.data.type !== 'ga-quick-key') return;
+    if (drawer && drawer.quickKey && e.source === drawer.frame.contentWindow) drawer.quickKey(e.data.key);
+  });
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var t = e.target;
+    var btn = t.closest && t.closest('[data-ga-quick-view]');
+    var row = t.closest && t.closest('#result_list tr[data-ga-quick-url]');
+    if (!row) return;
+    // A click on the row itself, not on its links, buttons, checkboxes or menus, opens the quick view too.
+    if (!btn && t.closest('a, button, input, select, textarea, label, summary, details')) return;
+    if (window.getSelection && String(window.getSelection()).length) return;
+    e.preventDefault();
+    openQuick(row);
+  });
 
   // ---- row menus: the table scrolls sideways, so its menus are placed fixed over the page -------------
   document.addEventListener('toggle', function (e) {

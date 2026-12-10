@@ -719,7 +719,7 @@ function TopBar({
 const THEME_BOOT =
   "(function(){try{var t=localStorage.getItem('ghuri.adminTheme.scheme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}document.documentElement.classList.add('ga-js')})()"
 
-function Head({ ctx, title, extra }: { ctx: AdminContext; title: string; extra?: Child }) {
+export function Head({ ctx, title, extra }: { ctx: AdminContext; title: string; extra?: Child }) {
   const accent = accentCss(themeSettings())
   return (
     <head>
@@ -754,6 +754,7 @@ const SCRIPT_ICONS = [
   'chevron-left',
   'chevron-right',
   'chevron-down',
+  'chevron-up',
   'check',
   'file-text',
   'x',

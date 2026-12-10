@@ -9,6 +9,16 @@ export {
   type ListSummaryWidget,
   listCharts,
 } from './components/changelist'
+export { ListTabs, type ListTabsOption, listTabsOption } from './components/listtabs'
+export {
+  QUICK_VIEW_URL_NAME,
+  type QuickViewOption,
+  QuickViewPage,
+  type QuickViewPageProps,
+  quickView,
+  quickViewOption,
+  quickViewUrl,
+} from './components/quickview'
 export { acceptHint, fileLimitsHint, humanSize } from './components/widgets'
 export {
   type BoardSpec,

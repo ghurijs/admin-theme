@@ -21,6 +21,8 @@ import type { Child } from 'hono/jsx'
 import { Chart, type ChartData, type ChartKind, type Result, settle, statValue } from '../dashboard'
 import { Icon, LUCIDE } from '../icons'
 import { cap, PageHeader } from './layout'
+import { ListTabs } from './listtabs'
+import { quickViewUrl } from './quickview'
 
 /** htmx attributes for links and GET forms that refresh the changelist in place. */
 const BOOST = {
@@ -554,11 +556,11 @@ export function ActionIcon({
 }
 
 /**
- * Row actions: one quick action shown while the row is hovered or focused (the primary one, else the first), and
- * a three-dot menu with Change and every action. They are submit buttons of the changelist form posting to the
+ * Row actions: one quick action (the primary one, always shown; else the first, shown while the row is hovered or
+ * focused), a quick-view button when the admin has `quickView`, and a three-dot menu with Change and every action. They are submit buttons of the changelist form posting to the
  * action's URL (`formaction`), since forms cannot nest; `data-confirm` makes admin.js ask first.
  */
-function RowActions({ row, title }: { row: ResultRow; title: Child }) {
+function RowActions({ row, title, quickUrl }: { row: ResultRow; title: Child; quickUrl: string | null }) {
   const actions = row.actions ?? []
   const quick = actions.find((a) => a.primary) ?? actions[0]
   const changeUrl = row.cells.find((c) => c.isLink && c.url)?.url
@@ -572,12 +574,19 @@ function RowActions({ row, title }: { row: ResultRow; title: Child }) {
             formmethod="post"
             formnovalidate
             class="ga-btn ga-btn-secondary ga-btn-sm ga-row-quick"
+            data-primary={quick.primary ? '' : undefined}
             data-confirm={quick.confirm ?? undefined}
           >
             <ActionIcon name={quick.icon} class="size-3.5" />
             {quick.description}
             <span class="sr-only"> ({title})</span>
           </button>
+        ) : null}
+        {quickUrl ? (
+          <a href={quickUrl} class="ga-row-menu-btn ga-row-peek" data-ga-quick-view title="Quick view">
+            <Icon name="eye" class="size-4" />
+            <span class="sr-only">Quick view of {title}</span>
+          </a>
         ) : null}
         <details class="ga-row-menu" data-ga-popover>
           <summary class="ga-row-menu-btn">
@@ -628,7 +637,9 @@ function RowActions({ row, title }: { row: ResultRow; title: Child }) {
 
 function ResultsTable({ props }: { props: ChangeListPageProps }) {
   const { ErrorList } = props.ctx.theme
-  const withActions = props.rows.some((r) => r.actions?.length)
+  const ma = props.cl.modelAdmin
+  const quickUrls = props.rows.map((r) => (props.cl.isPopup ? null : quickViewUrl(ma, r.pk)))
+  const withActions = props.rows.some((r, i) => r.actions?.length || quickUrls[i])
   return (
     <div class="results ga-table-scroll">
       <table id="result_list" class="ga-table ga-result-table">
@@ -645,8 +656,8 @@ function ResultsTable({ props }: { props: ChangeListPageProps }) {
           </tr>
         </thead>
         <tbody>
-          {props.rows.map((row) => (
-            <tr>
+          {props.rows.map((row, ri) => (
+            <tr data-ga-quick-url={quickUrls[ri] ?? undefined}>
               {row.cells.map((cell, i) => {
                 const header = props.headers[i]
                 if (cell.isLink) {
@@ -666,6 +677,9 @@ function ResultsTable({ props }: { props: ChangeListPageProps }) {
                     data-label={header?.text}
                     data-empty={text === '' || text === '-' ? '' : undefined}
                     data-numeric={text !== null && /^-?\d+(\.\d+)?$/.test(text) ? '' : undefined}
+                    data-rich={
+                      text === null && cell.content !== null && cell.content !== undefined ? '' : undefined
+                    }
                   >
                     {cell.content}
                     <ErrorList errors={cell.errors} />
@@ -673,8 +687,12 @@ function ResultsTable({ props }: { props: ChangeListPageProps }) {
                 )
               })}
               {withActions ? (
-                row.actions?.length ? (
-                  <RowActions row={row} title={row.cells.find((c) => c.isLink)?.content ?? row.pk} />
+                row.actions?.length || quickUrls[ri] ? (
+                  <RowActions
+                    row={row}
+                    title={row.cells.find((c) => c.isLink)?.content ?? row.pk}
+                    quickUrl={quickUrls[ri]}
+                  />
                 ) : (
                   <td class="ga-row-actions"></td>
                 )
@@ -967,6 +985,9 @@ export function ChangeListPage(props: ChangeListPageProps) {
         <ListSummary props={props} />
         <div id="content-main">
           <div id="changelist" class={`ga-card ga-changelist${props.filters.length ? ' filtered' : ''}`}>
+            <div {...BOOST}>
+              <ListTabs cl={props.cl} />
+            </div>
             <Toolbar props={props} />
             <form id="changelist-form" method="post" enctype={formEnctype} novalidate>
               <CsrfInput token={ctx.csrfToken} />

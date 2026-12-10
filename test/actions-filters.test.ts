@@ -22,12 +22,12 @@ afterAll(async () => {
 const token = (html: string) => html.match(/name="csrfmiddlewaretoken" value="([^"]+)"/)![1]
 
 describe('row actions', () => {
-  it('render a hover quick action (the primary one) and a three-dot menu of submit buttons', async () => {
+  it('render the primary action as an always-shown quick action and a three-dot menu of submit buttons', async () => {
     const { body } = await s.text('/admin/blog/event/')
     expect(body).toContain('<th scope="col" class="ga-th-actions"><span class="sr-only">Actions</span></th>')
     expect(body).toMatch(
       new RegExp(
-        `<button type="submit" formaction="/admin/blog/event/${event.pk}/actions/goLive/\\?_from=row" formmethod="post" formnovalidate="" class="ga-btn ga-btn-secondary ga-btn-sm ga-row-quick">`,
+        `<button type="submit" formaction="/admin/blog/event/${event.pk}/actions/goLive/\\?_from=row" formmethod="post" formnovalidate="" class="ga-btn ga-btn-secondary ga-btn-sm ga-row-quick" data-primary="">`,
       ),
     )
     expect(body).toMatch(

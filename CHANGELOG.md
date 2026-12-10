@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- `listTabs` on a `ModelAdmin`: tabs above the change list, one per choice of a field, each with its count. They use
+  the field's `__exact` lookup, so they agree with its list filter, and refresh with the list.
+- `quickView` on a `ModelAdmin`: a row's details and its detail actions in a side drawer (a bottom sheet on
+  phones), opened from an eye button or a click on the row; ↑ ↓ move between rows. Served by `themeUrls()` at
+  `quick-view/<app>/<model>/<id>/`.
+- `changeformSidebar` on a `ModelAdmin`: fieldsets shown in a sticky column beside the change form on wide screens.
+- Changed: a row's `primary` action is always shown as its quick action, not only on hover. A non-primary first
+  action still appears on hover.
+- Small screens: `listDisplay` cells holding markup are laid out as blocks, without " · " separators.
+- `Head` is exported from the layout module for pages rendered outside the shell.
+
 ## 0.1.0-alpha.6
 
 - Dashboard widgets: `progress` (bars against a total) and `tracker` (one coloured square per item). Charts gain
