@@ -68,7 +68,7 @@ export {
   MODEL_ICON_GUESSES,
   modelIcon,
 } from './icons'
-export { markdownFields } from './registry'
+export { markdownFields, siteUrlName } from './registry'
 export {
   canViewReport,
   REPORT_URL_NAME,
@@ -76,6 +76,7 @@ export {
   ReportPageView,
   reportPages,
   reportUrl,
+  reportUrlName,
   reportUrls,
 } from './reports'
 export {
@@ -100,5 +101,6 @@ export {
   uploadImageView,
   uploadSettings,
   uploadUrl,
+  uploadUrlName,
 } from './uploads'
 export { themeUrls } from './urls'

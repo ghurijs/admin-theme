@@ -1,6 +1,6 @@
 // Round 3: chart kinds, sparklines, progress and tracker widgets, dashboard filters, the summary above a change
 // list (ModelAdmin.listCharts) and report pages (ADMIN_THEME.PAGES).
-import { admin, setAdminTheme } from '@ghuri/admin'
+import { AdminSite, admin, setAdminTheme } from '@ghuri/admin'
 import { User } from '@ghuri/auth'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -12,7 +12,7 @@ import {
   reportUrl,
   tableCsv,
 } from '../src/index'
-import type { PostAdmin } from './app/admin'
+import { type PostAdmin, staffSite } from './app/admin'
 import { Post } from './app/models'
 import { APPS, resetThemeSetting, setupSite, themeSetting } from './helpers'
 
@@ -366,6 +366,19 @@ describe('report pages', () => {
     expect(body).not.toContain('Gated')
     expect(body).not.toContain('Duplicate')
     expect(body).not.toContain('/admin/reports/bad')
+  })
+
+  it('links each admin site to its own report pages', async () => {
+    themeSetting.PAGES = pages()
+    expect(reportUrl('revenue', staffSite)).toBe('/staff/reports/revenue/')
+    expect(reportUrl('revenue')).toBe('/admin/reports/revenue/')
+    expect(reportUrl('revenue', new AdminSite({ name: 'unmounted' }))).toBeNull()
+    const nav = (await s.text('/staff/')).body
+    expect(nav).toContain('data-url="/staff/reports/revenue/"')
+    expect(nav).not.toContain('/admin/reports/')
+    const page = await s.text('/staff/reports/revenue/')
+    expect(page.status).toBe(200)
+    expect(page.body).toMatch(/href="\/staff\/reports\/revenue\/" class="ga-nav-link" aria-current="page"/)
   })
 
   it('renders a page with its filters, period, widgets and breadcrumbs', async () => {

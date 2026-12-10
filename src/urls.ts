@@ -3,7 +3,7 @@ import { type AdminSite, admin } from '@ghuri/admin'
 import { include, path, type UrlEntry } from '@ghuri/core'
 import { quickView, quickViewUrlName } from './components/quickview'
 import { reportUrls } from './reports'
-import { UPLOAD_URL_NAME, uploadImageView } from './uploads'
+import { uploadImageView, uploadUrlName } from './uploads'
 
 /**
  * Report pages (`reports/<slug>/`), the Markdown editor's image upload (`uploads/image/`) and quick views
@@ -19,7 +19,7 @@ export function themeUrls(site: AdminSite = admin.site): UrlEntry[] {
     path(
       'uploads/image/',
       site.adminView((c) => uploadImageView(site, c)),
-      { name: UPLOAD_URL_NAME },
+      { name: uploadUrlName(site) },
     ),
     path(
       'quick-view/<str:app_label>/<str:model_name>/<str:object_id>/',

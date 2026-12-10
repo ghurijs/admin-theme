@@ -1,4 +1,4 @@
-import { admin, setAdminTheme } from '@ghuri/admin'
+import { AdminSite, admin, setAdminTheme } from '@ghuri/admin'
 import { User } from '@ghuri/auth'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -8,8 +8,9 @@ import {
   humanSize,
   markdownFields,
   timeSettings,
+  uploadUrl,
 } from '../src/index'
-import type { EventAdmin } from './app/admin'
+import { type EventAdmin, staffSite } from './app/admin'
 import { Event, Post } from './app/models'
 import { APPS, media, resetThemeSetting, setupSite, themeSetting } from './helpers'
 
@@ -236,6 +237,15 @@ describe('Markdown on a custom admin site', () => {
     expect(body).toMatch(/aria-controls="id_body"/)
     const { body: own } = await s.text(`/admin/blog/post/${post.pk}/change/`)
     expect(own).not.toMatch(/aria-controls="id_body"/)
+  })
+
+  it('uploads images to that site’s own upload view', async () => {
+    const post = await Post.objects.create({ title: 'Staff upload', slug: 'staff-upload' })
+    const { body } = await s.text(`/staff/blog/post/${post.pk}/change/`)
+    expect(body).toContain('data-ga-md-upload="/staff/uploads/image/"')
+    expect(uploadUrl(staffSite)).toBe('/staff/uploads/image/')
+    expect(uploadUrl()).toBe('/admin/uploads/image/')
+    expect(uploadUrl(new AdminSite({ name: 'unmounted' }))).toBeNull()
   })
 })
 

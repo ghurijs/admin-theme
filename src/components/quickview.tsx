@@ -5,17 +5,19 @@ import { Http404, PermissionDenied, reverse } from '@ghuri/core'
 import type { Context } from 'hono'
 import type { Child } from 'hono/jsx'
 import { Icon } from '../icons'
+import { siteUrlName } from '../registry'
 import { ActionIcon } from './changelist'
 import { Head } from './layout'
 
 export const QUICK_VIEW_URL_NAME = 'admin_theme_quick_view'
 
 /**
- * The quick view's URL name for one admin site: `admin_theme_quick_view__<site name>`. Each `themeUrls(site)`
- * registers its own, so a row on a custom site links to that site's quick view, not to the first one mounted.
+ * The quick view's URL name for one admin site: `admin_theme_quick_view` on the default site, else
+ * `admin_theme_quick_view__<site name>`. Each `themeUrls(site)` registers its own, so a row on a custom site links
+ * to that site's quick view, not to the first one mounted.
  */
 export function quickViewUrlName(site: { name: string }): string {
-  return `${QUICK_VIEW_URL_NAME}__${site.name}`
+  return siteUrlName(QUICK_VIEW_URL_NAME, site)
 }
 
 /**

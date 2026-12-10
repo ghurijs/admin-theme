@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fixed: with `themeUrls()` mounted for several admin sites, report links, the Markdown editor's upload URL and
+  quick-view links all pointed at the first site mounted (the routes shared one URL name, and `reverse()` takes the
+  first). Each `themeUrls(site)` now names its routes per site (`siteUrlName`; the default site keeps
+  `admin_theme_report` and `admin_theme_upload_image`), and `reportUrl(slug, site?)` / `uploadUrl(site?)` take the
+  site. Added `reportUrlName`, `uploadUrlName`, `quickViewUrlName`.
+
 - `listTabs` on a `ModelAdmin`: tabs above the change list, one per choice of a field, each with its count. They use
   the field's `__exact` lookup, so they agree with its list filter, and refresh with the list. A count is what the
   tab would show: the search and every other active filter apply. A field that does not exist or has no `choices`

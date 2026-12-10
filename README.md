@@ -272,7 +272,11 @@ export const urlpatterns = [
 - **Filters and period:** as on the dashboard. `period: false` removes the period selector.
 - **CSV:** a table widget with `exportable: true` gets an "Export CSV" link that downloads its rows with the
   current filters. Text cells that a spreadsheet would run as a formula are quoted.
-- For a custom `AdminSite`, pass it: `themeUrls(mySite)`.
+- For a custom `AdminSite`, mount its own: `path('staff/', include(themeUrls(staffSite)))` before
+  `path('staff/', staffSite.urls)`. Each site's routes have their own names (`siteUrlName(base, site)`: the plain
+  name on the default site, `<name>__<site name>` on the others), so its sidebar links to its own report pages, its
+  Markdown editor uploads through its own view and its rows open its own quick view. `reportUrl(slug, site)` and
+  `uploadUrl(site)` take the site (default: `admin.site`).
 
 ## Image uploads in the Markdown editor
 
@@ -470,9 +474,9 @@ Two slots keep `@ghuri/admin`'s default component:
 - URLs: `themeUrls` (report pages, the image upload and quick views).
 - List tabs and quick view: `ListTabs`, `listTabsOption`, `quickView`, `quickViewOption`, `quickViewUrl`,
   `QuickViewPage`, `QUICK_VIEW_URL_NAME`, `quickViewUrlName`, and the types `ListTabsOption`, `QuickViewOption`, `QuickViewPageProps`.
-- Image uploads: `uploadImageView`, `uploadUrl`, `uploadSettings`, `UPLOAD_URL_NAME`, `UPLOAD_FORMATS`, and the
+- Image uploads: `uploadImageView`, `uploadUrl`, `uploadUrlName`, `uploadSettings`, `UPLOAD_URL_NAME`, `UPLOAD_FORMATS`, and the
   type `MarkdownUploadSettings`.
-- Report pages: `reportUrls`, `reportPages`, `reportUrl`, `canViewReport`, `ReportPageView`, `REPORT_URL_NAME`,
+- Report pages: `reportUrls`, `reportPages`, `reportUrl`, `reportUrlName`, `canViewReport`, `ReportPageView`, `REPORT_URL_NAME`,
   and the type `ReportPage`.
 
 ## Limits
