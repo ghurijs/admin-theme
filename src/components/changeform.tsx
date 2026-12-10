@@ -18,6 +18,7 @@ import {
   type SubmitRowProps,
 } from '@ghuri/admin'
 import { Icon } from '../icons'
+import { modelAdminFor } from '../registry'
 import { fieldsetHasErrors, resolveTabs, tabsOption } from '../tabs'
 import { ActionIcon } from './changelist'
 import { cap, PageHeader } from './layout'
@@ -698,8 +699,14 @@ export function ChangeFormPage(props: ChangeFormPageProps) {
   const { Page, ErrorList, Fieldset, InlineFormset, SubmitRow } = ctx.theme
   const hasTools =
     props.historyUrl || props.viewOnSiteUrl || props.objectToolsExtra || props.detailActions?.length
+  // `changeformSidebar`: fieldsets (by name) shown in a column beside the form on wide screens, outside the tabs.
+  const sideNames: unknown = modelAdminFor(ctx, props.currentModel)?.changeformSidebar
+  const isSide = (fs: (typeof props.fieldsets)[number]) =>
+    Array.isArray(sideNames) && fs.name !== null && sideNames.includes(fs.name)
+  const side = props.fieldsets.filter(isSide)
+  const main = side.length ? props.fieldsets.filter((fs) => !isSide(fs)) : props.fieldsets
   const option = tabsOption(ctx, props.currentModel)
-  const tabs = option ? resolveTabs(option, props.fieldsets, props.inlines) : []
+  const tabs = option ? resolveTabs(option, main, props.inlines) : []
   const heading = props.subtitle || props.title
   const sub = props.subtitle ? props.title : null
   const blocks = (fieldsets: typeof props.fieldsets, inlines: typeof props.inlines) => (
@@ -762,24 +769,29 @@ export function ChangeFormPage(props: ChangeFormPageProps) {
                 <ErrorList errors={props.nonFieldErrors} nonfield />
               </div>
             ) : null}
-            {tabs.length > 1 ? (
-              <>
-                <TabList tabs={tabs} />
-                {tabs.map((t) => (
-                  <section
-                    id={t.id}
-                    role="tabpanel"
-                    aria-labelledby={`${t.id}-tab`}
-                    class="ga-tabpanel ga-stack"
-                    data-ga-tabpanel
-                  >
-                    {blocks(t.fieldsets, t.inlines)}
-                  </section>
-                ))}
-              </>
-            ) : (
-              <div class="ga-stack">{blocks(props.fieldsets, props.inlines)}</div>
-            )}
+            <div class={side.length ? 'ga-form-cols' : 'contents'}>
+              <div class={side.length ? 'ga-form-main' : 'contents'}>
+                {tabs.length > 1 ? (
+                  <>
+                    <TabList tabs={tabs} />
+                    {tabs.map((t) => (
+                      <section
+                        id={t.id}
+                        role="tabpanel"
+                        aria-labelledby={`${t.id}-tab`}
+                        class="ga-tabpanel ga-stack"
+                        data-ga-tabpanel
+                      >
+                        {blocks(t.fieldsets, t.inlines)}
+                      </section>
+                    ))}
+                  </>
+                ) : (
+                  <div class="ga-stack">{blocks(main, props.inlines)}</div>
+                )}
+              </div>
+              {side.length ? <aside class="ga-form-side ga-stack">{blocks(side, [])}</aside> : null}
+            </div>
             <SubmitRow row={props.submitRow} />
           </form>
         </div>

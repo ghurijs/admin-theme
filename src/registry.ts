@@ -4,6 +4,15 @@
 import type { AdminContext } from '@ghuri/admin'
 import { apps } from '@ghuri/core'
 
+/**
+ * The name of one of the theme's routes for an admin site: `base` for the default site (named `admin`), else
+ * `<base>__<site name>`. Each `themeUrls(site)` registers its own names, so `reverse()` (which takes the first
+ * route with a name) reaches the right site when several are mounted.
+ */
+export function siteUrlName(base: string, site: { name: string } | null | undefined): string {
+  return !site || site.name === 'admin' ? base : `${base}__${site.name}`
+}
+
 /** The ModelAdmin registered for `model` on the site rendering the page, if any. */
 export function modelAdminFor(ctx: Pick<AdminContext, 'site'>, model: unknown): any {
   const site = ctx.site

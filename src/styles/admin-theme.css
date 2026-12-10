@@ -4493,3 +4493,199 @@ body:has(.ga-submit) .ga-toasts {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- list tabs (ModelAdmin.listTabs) ------------------------------------------------------------ */
+.ga-list-tabs {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ga-divider);
+  scrollbar-width: none;
+}
+.ga-list-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 10px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ga-muted);
+  white-space: nowrap;
+}
+.ga-list-tab:hover {
+  color: var(--ga-fg);
+}
+.ga-list-tab.is-active {
+  border-bottom-color: var(--ga-accent);
+  color: var(--ga-fg);
+  font-weight: 600;
+}
+.ga-list-tab .ga-count {
+  font-size: 12px;
+}
+
+/* ---- primary row action: always shown ----------------------------------------------------------- */
+.ga-row-quick[data-primary] {
+  visibility: visible;
+}
+@media (hover: none) and (min-width: 40rem) {
+  .ga-row-quick[data-primary] {
+    display: inline-flex;
+  }
+}
+.ga-row-peek {
+  display: inline-grid;
+}
+
+/* ---- rich cells (markup from listDisplay callables) on small screens ---------------------------- */
+@media (max-width: 39.99rem) {
+  .ga-result-table tbody tr > td[data-rich] {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin: 6px 10px 0 0;
+  }
+  .ga-result-table tbody tr > td[data-rich]::before,
+  .ga-result-table tbody tr > td[data-rich] + td::before {
+    content: none !important;
+  }
+  .ga-result-table tbody tr > th.ga-cell-link:has(> a > :is(span, div)) {
+    font-size: 15px;
+  }
+  .ga-row-peek {
+    display: none;
+  }
+}
+
+/* ---- change form with a side column (ModelAdmin.changeformSidebar) ------------------------------ */
+.ga-form-cols {
+  display: grid;
+  gap: 20px;
+}
+.ga-form-main {
+  min-width: 0;
+}
+@media (min-width: 80rem) {
+  .ga-form-cols {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+  .ga-form-side {
+    position: sticky;
+    top: calc(var(--ga-topbar-height, 56px) + 16px);
+  }
+  /* Narrow column: labels above their controls, as in the drawer. */
+  .ga-form-side .ga-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .ga-form-side .ga-label-cell {
+    padding-top: 0;
+  }
+  .ga-form-side .ga-field-toggle {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .ga-form-side .ga-help-inline {
+    display: none;
+  }
+}
+
+/* ---- quick view (ModelAdmin.quickView) ---------------------------------------------------------- */
+.ga-quick {
+  background: var(--ga-surface);
+}
+.ga-quick-main {
+  padding: 0 0 32px;
+}
+.ga-quick-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 24px 18px;
+  border-bottom: 1px solid var(--ga-divider);
+}
+.ga-quick-kind {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ga-muted);
+}
+.ga-quick-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ga-fg);
+}
+.ga-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ga-quick-section {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--ga-divider);
+}
+.ga-quick-section-title {
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ga-muted);
+}
+.ga-quick-fields {
+  display: grid;
+  gap: 12px;
+}
+.ga-quick-field {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+}
+.ga-quick-field dt {
+  color: var(--ga-muted);
+}
+.ga-quick-field dd {
+  min-width: 0;
+  color: var(--ga-fg);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+@media (max-width: 26rem) {
+  .ga-quick-field {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+.ga-drawer.is-quick .ga-drawer-foot {
+  display: none;
+}
+.ga-drawer-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+}
+.ga-drawer-nav .ga-icon-btn[disabled] {
+  opacity: .4;
+}
+.ga-result-table tbody tr.is-peeked {
+  background: var(--ga-accent-soft);
+}
+@media (max-width: 39.99rem) {
+  .ga-drawer.is-quick {
+    top: auto;
+    height: 88vh;
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+    transform: translateY(100%);
+  }
+}

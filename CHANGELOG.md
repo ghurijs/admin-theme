@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: with `themeUrls()` mounted for several admin sites, report links, the Markdown editor's upload URL and
+  quick-view links all pointed at the first site mounted (the routes shared one URL name, and `reverse()` takes the
+  first). Each `themeUrls(site)` now names its routes per site (`siteUrlName`; the default site keeps
+  `admin_theme_report` and `admin_theme_upload_image`), and `reportUrl(slug, site?)` / `uploadUrl(site?)` take the
+  site. Added `reportUrlName`, `uploadUrlName`, `quickViewUrlName`.
+
+- `listTabs` on a `ModelAdmin`: tabs above the change list, one per choice of a field, each with its count. They use
+  the field's `__exact` lookup, so they agree with its list filter, and refresh with the list. A count is what the
+  tab would show: the search and every other active filter apply. A field that does not exist or has no `choices`
+  raises `ImproperlyConfigured`.
+- `quickView` on a `ModelAdmin`: a row's details and its detail actions in a side drawer (a bottom sheet on
+  phones), opened from an eye button or a click on the row; ↑ ↓ move between rows. Served by `themeUrls()` at
+  `quick-view/<app>/<model>/<id>/`. Actions run from it, and its "Open full page" link, keep the list's search,
+  filters, tab and page (`_changelist_filters`). Each `themeUrls(site)` names its route `quickViewUrlName(site)`,
+  so rows on a custom `AdminSite` open that site's quick view.
+- `changeformSidebar` on a `ModelAdmin`: fieldsets shown in a sticky column beside the change form on wide screens.
+- Changed: a row's `primary` action is always shown as its quick action, not only on hover. A non-primary first
+  action still appears on hover.
+- Small screens: `listDisplay` cells holding markup are laid out as blocks, without " · " separators.
+- `Head` is exported from the layout module for pages rendered outside the shell.
+- No inline scripts: the light / dark boot script is served as `admin-theme-boot.js` (`ADMIN_THEME_BOOT_FILE`,
+  loaded without `defer`) and the quick-view frame's key handling lives in `admin-theme.js`, so the admin works
+  under a `script-src 'self'` Content Security Policy. (The accent colour is still an inline `<style>`.)
+
 ## 0.1.0-alpha.6
 
 - Dashboard widgets: `progress` (bars against a total) and `tracker` (one coloured square per item). Charts gain

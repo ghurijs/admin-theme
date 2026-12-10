@@ -272,7 +272,11 @@ export const urlpatterns = [
 - **Filters and period:** as on the dashboard. `period: false` removes the period selector.
 - **CSV:** a table widget with `exportable: true` gets an "Export CSV" link that downloads its rows with the
   current filters. Text cells that a spreadsheet would run as a formula are quoted.
-- For a custom `AdminSite`, pass it: `themeUrls(mySite)`.
+- For a custom `AdminSite`, mount its own: `path('staff/', include(themeUrls(staffSite)))` before
+  `path('staff/', staffSite.urls)`. Each site's routes have their own names (`siteUrlName(base, site)`: the plain
+  name on the default site, `<name>__<site name>` on the others), so its sidebar links to its own report pages, its
+  Markdown editor uploads through its own view and its rows open its own quick view. `reportUrl(slug, site)` and
+  `uploadUrl(site)` take the site (default: `admin.site`).
 
 ## Image uploads in the Markdown editor
 
@@ -315,8 +319,9 @@ All of them work without JavaScript as plain links and forms.
   - The drawer frames the admin's popup page. With `@ghuri/admin` 0.1.0-alpha.4 or later this needs no setting: the
     admin lets its own origin frame those pages. On 0.1.0-alpha.3, or when a Content-Security-Policy forbids
     framing, the theme falls back to a popup window.
-- **Row actions** (`actionsRow`): a three-dot menu on every row with Change and each action, plus one quick action
-  on hover (the `primary` one, else the first). When the user may delete the row, a red Delete follows a divider
+- **Row actions** (`actionsRow`): a three-dot menu on every row with Change and each action, plus one quick action:
+  the `primary` one, always shown, else the first, shown on hover. With per-object permissions (an action's
+  `permissions: ['shortlist']` checked by `hasShortlistPermission(c, obj)`), each row shows its own next step. When the user may delete the row, a red Delete follows a divider
   and opens the admin's delete confirmation page. On phones the menu sits at the end of each row.
 - **Change-form actions** (`actionsDetail`): the `primary` action is filled, one more sits beside it, then History;
   further actions and "View on site" go into a three-dot menu. `actionsSubmitLine` actions are buttons in the save
@@ -331,6 +336,41 @@ All of them work without JavaScript as plain links and forms.
   - multiple choice shows a searchable checkbox list with counts.
   The chip says what is set ("Dec 1 – Dec 15", "≥ 100", or a count), with a clear button. On phones the same
   forms sit in the Filters panel. Applying a filter updates the list in place, like the other filters.
+
+## List tabs, quick view and a side column
+
+Three opt-in `ModelAdmin` properties for lists you work through, such as orders, tickets or applications.
+
+```ts
+class OrderAdmin extends ModelAdmin<Order> {
+  // Tabs above the list, one per choice of a field, each with its count: All 38 · Pending 9 · Paid 21 · …
+  listTabs = 'status' // or { field: 'status', choices: ['pending', ['paid', 'Paid up']], all: 'Every order' }
+
+  // Click a row (or its eye button) to see the order beside the list; ↑ ↓ move between rows.
+  quickView = ['statusBadge', 'total', 'customer', 'notes'] // or true (every fieldset), or { fieldsets: ['Shipping'] }
+
+  // On wide screens, these fieldsets sit in a column beside the form, whichever tab is open.
+  changeformSidebar = ['Status', 'Dates']
+}
+```
+
+- **List tabs** use the field's own list-filter lookup (`status__exact`), so a tab and the filter agree, and htmx
+  updates them with the list. A tab's count is what that tab would show: the search and every other active filter
+  apply, only the tab's own lookup is left out. `choices` picks and orders the tabs; give `[value, label]` to
+  relabel one. Leave the field out of `listFilter`. The field must exist and have `choices`, or the change list
+  raises `ImproperlyConfigured`.
+- **Quick view** needs `themeUrls()` in the URLconf. It shows the named fields (model fields or `listDisplay`
+  callables, read-only; empty ones are left out) under the object's `actionsDetail` and an "Open full page" link.
+  It opens in a side drawer, or a sheet from the bottom on phones. ↑ ↓ move to the previous / next row, Esc
+  closes. An action run from it returns to the list with its message, keeping the list's search, filters, tab and
+  page (so does "Open full page"). The page is
+  `<admin>/quick-view/<app>/<model>/<id>/`, framed from the admin's own origin only. On a custom `AdminSite`, mount
+  `themeUrls(mySite)` too: each site has its own quick-view URL name (`quickViewUrlName(site)`), so its rows link
+  to its own quick view, with its own admin's options.
+- **Side column** (`changeformSidebar`): fieldsets by name, shown beside the form from 1280px and sticky while you
+  scroll; below that they follow the form. Their labels sit above their fields.
+- **Markup cells.** A `listDisplay` callable that returns markup is laid out as a block on phones, without the
+  " · " separators the theme puts between plain values.
 
 ## Tabs
 
@@ -415,8 +455,9 @@ Two slots keep `@ghuri/admin`'s default component:
 - `AdminThemeConfig`: the app config. Its `ready()` calls `setAdminTheme(adminTheme)`. It requires `AdminConfig`.
 - `adminTheme`: the `AdminTheme`. Use it for `site.theme = adminTheme` or as the base in
   `createTheme(overrides, adminTheme)`.
-- `ADMIN_THEME_CSS` / `ADMIN_THEME_CSS_FILE`, and `ADMIN_THEME_JS` / `ADMIN_THEME_JS_FILE`: the assets and their
-  static names.
+- `ADMIN_THEME_CSS` / `ADMIN_THEME_CSS_FILE`, `ADMIN_THEME_JS` / `ADMIN_THEME_JS_FILE`, and
+  `ADMIN_THEME_BOOT_FILE` (the light / dark boot script, loaded before first paint): the assets and their static
+  names. The theme renders no inline scripts, so it runs under a `script-src 'self'` Content Security Policy.
 - Icons: `Icon`, `LUCIDE`, `modelIcon`, `appIcon`, `guessModelIcon`, `MODEL_ICON_GUESSES`, `APP_ICON_GUESSES`,
   `FALLBACK_ICON`.
 - Tabs: `resolveTabs`, `tabsOption`, and the types `TabSpec`, `TabsOption`, `ResolvedTab`.
@@ -430,10 +471,12 @@ Two slots keep `@ghuri/admin`'s default component:
   `DashboardQuery`, `DashboardPeriod`, `DashboardFilter`, …).
 - Change list summary: `listCharts`, and the types `ListSummaryWidget`, `ListStat`, `ListChart`,
   `ListSummaryQuery`.
-- URLs: `themeUrls` (report pages and the image upload).
-- Image uploads: `uploadImageView`, `uploadUrl`, `uploadSettings`, `UPLOAD_URL_NAME`, `UPLOAD_FORMATS`, and the
+- URLs: `themeUrls` (report pages, the image upload and quick views).
+- List tabs and quick view: `ListTabs`, `listTabsOption`, `quickView`, `quickViewOption`, `quickViewUrl`,
+  `QuickViewPage`, `QUICK_VIEW_URL_NAME`, `quickViewUrlName`, and the types `ListTabsOption`, `QuickViewOption`, `QuickViewPageProps`.
+- Image uploads: `uploadImageView`, `uploadUrl`, `uploadUrlName`, `uploadSettings`, `UPLOAD_URL_NAME`, `UPLOAD_FORMATS`, and the
   type `MarkdownUploadSettings`.
-- Report pages: `reportUrls`, `reportPages`, `reportUrl`, `canViewReport`, `ReportPageView`, `REPORT_URL_NAME`,
+- Report pages: `reportUrls`, `reportPages`, `reportUrl`, `reportUrlName`, `canViewReport`, `ReportPageView`, `REPORT_URL_NAME`,
   and the type `ReportPage`.
 
 ## Limits

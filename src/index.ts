@@ -9,6 +9,17 @@ export {
   type ListSummaryWidget,
   listCharts,
 } from './components/changelist'
+export { ListTabs, type ListTabsOption, listTabsOption } from './components/listtabs'
+export {
+  QUICK_VIEW_URL_NAME,
+  type QuickViewOption,
+  QuickViewPage,
+  type QuickViewPageProps,
+  quickView,
+  quickViewOption,
+  quickViewUrl,
+  quickViewUrlName,
+} from './components/quickview'
 export { acceptHint, fileLimitsHint, humanSize } from './components/widgets'
 export {
   type BoardSpec,
@@ -57,7 +68,7 @@ export {
   MODEL_ICON_GUESSES,
   modelIcon,
 } from './icons'
-export { markdownFields } from './registry'
+export { markdownFields, siteUrlName } from './registry'
 export {
   canViewReport,
   REPORT_URL_NAME,
@@ -65,6 +76,7 @@ export {
   ReportPageView,
   reportPages,
   reportUrl,
+  reportUrlName,
   reportUrls,
 } from './reports'
 export {
@@ -79,7 +91,7 @@ export {
 export { ADMIN_THEME_JS } from './static/js'
 export { ADMIN_THEME_LIB } from './static/lib'
 export { type ResolvedTab, resolveTabs, tabsOption } from './tabs'
-export { ADMIN_THEME_CSS_FILE, ADMIN_THEME_JS_FILE, adminTheme } from './theme'
+export { ADMIN_THEME_BOOT_FILE, ADMIN_THEME_CSS_FILE, ADMIN_THEME_JS_FILE, adminTheme } from './theme'
 export {
   DEFAULT_UPLOAD_DIR,
   DEFAULT_UPLOAD_MAX_SIZE,
@@ -89,5 +101,6 @@ export {
   uploadImageView,
   uploadSettings,
   uploadUrl,
+  uploadUrlName,
 } from './uploads'
 export { themeUrls } from './urls'

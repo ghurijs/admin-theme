@@ -225,7 +225,8 @@ function MarkdownWidget(props: WidgetProps) {
   const DefaultWidget = defaultTheme.Widget
   const id = `id_${props.form.addPrefix(props.field.name)}`
   // With the upload view mounted, the Image button, a drop and a paste upload; without it the button adds a link.
-  const upload = uploadUrl()
+  // On the site that built the form (`themeUrls(site)` registers each site's upload view under its own name).
+  const upload = uploadUrl((props.form.modelAdmin as any)?.adminSite)
   return (
     <div class="ga-widget ga-widget-textarea ga-widget-markdown">
       <div

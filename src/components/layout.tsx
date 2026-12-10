@@ -18,6 +18,8 @@ import { accentCss, environment, type SidebarBadge, themeSettings, timeSettings 
 
 export const CSS_FILE = 'admin-theme.css'
 export const JS_FILE = 'admin-theme.js'
+/** Applies the stored Light / Dark / Auto choice before first paint; loaded without `defer`. */
+export const BOOT_FILE = 'admin-theme-boot.js'
 
 /** Apps with more models than this collapse to the first few plus "Show N more". */
 const NAV_VISIBLE = 6
@@ -715,11 +717,14 @@ function TopBar({
 
 // ---- head / page ----------------------------------------------------------------------------------
 
-/** Applies the stored Light / Dark / Auto choice before first paint (no flash of the other scheme). */
-const THEME_BOOT =
+/**
+ * Applies the stored Light / Dark / Auto choice before first paint (no flash of the other scheme). Served as
+ * `admin-theme-boot.js` rather than inline, so the admin runs under a `script-src 'self'` Content Security Policy.
+ */
+export const THEME_BOOT =
   "(function(){try{var t=localStorage.getItem('ghuri.adminTheme.scheme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}document.documentElement.classList.add('ga-js')})()"
 
-function Head({ ctx, title, extra }: { ctx: AdminContext; title: string; extra?: Child }) {
+export function Head({ ctx, title, extra }: { ctx: AdminContext; title: string; extra?: Child }) {
   const accent = accentCss(themeSettings())
   return (
     <head>
@@ -730,7 +735,7 @@ function Head({ ctx, title, extra }: { ctx: AdminContext; title: string; extra?:
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       <meta name="robots" content="NONE,NOARCHIVE" />
       <meta name="color-scheme" content="light dark" />
-      <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      <script src={ctx.urls.static(BOOT_FILE)}></script>
       <link rel="stylesheet" href={ctx.urls.static(CSS_FILE)} />
       {accent ? <style dangerouslySetInnerHTML={{ __html: accent }} /> : null}
       {ctx.assets.css.map((href) => (
@@ -754,6 +759,7 @@ const SCRIPT_ICONS = [
   'chevron-left',
   'chevron-right',
   'chevron-down',
+  'chevron-up',
   'check',
   'file-text',
   'x',

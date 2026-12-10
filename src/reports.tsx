@@ -15,6 +15,7 @@ import {
   tableCsv,
   WidgetGrid,
 } from './dashboard'
+import { siteUrlName } from './registry'
 import { themeSettings } from './settings'
 
 export interface ReportPage extends BoardSpec {
@@ -33,8 +34,16 @@ export interface ReportPage extends BoardSpec {
   permission?: string | ((ctx: AdminContext) => boolean | Promise<boolean>)
 }
 
-/** Name of the report view's URL: `reverse('admin_theme_report', { slug })`. */
+/**
+ * Name of the report view's URL on the default site: `reverse('admin_theme_report', { slug })`. Another site's is
+ * `reportUrlName(site)` (`admin_theme_report__<site name>`).
+ */
 export const REPORT_URL_NAME = 'admin_theme_report'
+
+/** The report view's URL name for one admin site (see `siteUrlName`). */
+export function reportUrlName(site: { name: string }): string {
+  return siteUrlName(REPORT_URL_NAME, site)
+}
 
 /** Byte-order mark: makes spreadsheets read a CSV file as UTF-8. */
 const BOM = String.fromCharCode(0xfeff)
@@ -66,10 +75,10 @@ export async function canViewReport(ctx: AdminContext, page: ReportPage): Promis
   }
 }
 
-/** The page's URL, or null while `themeUrls()` is not in the URLconf. */
-export function reportUrl(slug: string): string | null {
+/** The page's URL on `site` (default: `admin.site`), or null while `themeUrls(site)` is not in the URLconf. */
+export function reportUrl(slug: string, site: { name: string } = admin.site): string | null {
   try {
-    return reverse(REPORT_URL_NAME, { slug })
+    return reverse(reportUrlName(site), { slug })
   } catch {
     return null
   }
@@ -90,7 +99,7 @@ export async function visibleReports(
   const here = new URL(ctx.c.req.url).pathname
   const groups: Array<{ section: string; links: ReportLink[] }> = []
   for (const page of pages) {
-    const url = reportUrl(page.slug)
+    const url = reportUrl(page.slug, ctx.site)
     if (!url || !(await canViewReport(ctx, page))) continue
     const section = page.section ?? 'Reports'
     let group = groups.find((g) => g.section === section)
@@ -187,7 +196,7 @@ export function reportUrls(site: AdminSite = admin.site): UrlEntry[] {
     path(
       '<slug:slug>/',
       site.adminView((c) => reportView(site, c)),
-      { name: REPORT_URL_NAME },
+      { name: reportUrlName(site) },
     ),
   ]
 }

@@ -4,6 +4,7 @@
 import type { AdminSite } from '@ghuri/admin'
 import { reverse } from '@ghuri/core'
 import type { Context } from 'hono'
+import { siteUrlName } from './registry'
 import { themeSettings } from './settings'
 
 export interface MarkdownUploadSettings {
@@ -15,8 +16,13 @@ export interface MarkdownUploadSettings {
   storage?: string
 }
 
-/** Name of the upload view's URL. */
+/** Name of the upload view's URL on the default site; another site's is `uploadUrlName(site)`. */
 export const UPLOAD_URL_NAME = 'admin_theme_upload_image'
+
+/** The upload view's URL name for one admin site (see `siteUrlName`). */
+export function uploadUrlName(site: { name: string }): string {
+  return siteUrlName(UPLOAD_URL_NAME, site)
+}
 export const DEFAULT_UPLOAD_DIR = 'admin-uploads'
 export const DEFAULT_UPLOAD_MAX_SIZE = 5 * 1024 * 1024
 /** Formats accepted, by what the file's bytes say it is. SVG is left out: it can carry scripts. */
@@ -44,11 +50,14 @@ export function uploadSettings():
   }
 }
 
-/** The upload view's URL, or null when uploads are off or `themeUrls()` is not in the URLconf. */
-export function uploadUrl(): string | null {
+/**
+ * The upload view's URL on `site` (default: the default site), or null when uploads are off or `themeUrls(site)`
+ * is not in the URLconf.
+ */
+export function uploadUrl(site?: { name: string } | null): string | null {
   if (!uploadSettings()) return null
   try {
-    return reverse(UPLOAD_URL_NAME)
+    return reverse(siteUrlName(UPLOAD_URL_NAME, site))
   } catch {
     return null
   }
