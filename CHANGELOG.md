@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.7
 
 - Fixed: with `themeUrls()` mounted for several admin sites, report links, the Markdown editor's upload URL and
   quick-view links all pointed at the first site mounted (the routes shared one URL name, and `reverse()` takes the
