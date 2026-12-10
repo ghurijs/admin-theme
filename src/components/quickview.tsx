@@ -11,6 +11,14 @@ import { Head } from './layout'
 export const QUICK_VIEW_URL_NAME = 'admin_theme_quick_view'
 
 /**
+ * The quick view's URL name for one admin site: `admin_theme_quick_view__<site name>`. Each `themeUrls(site)`
+ * registers its own, so a row on a custom site links to that site's quick view, not to the first one mounted.
+ */
+export function quickViewUrlName(site: { name: string }): string {
+  return `${QUICK_VIEW_URL_NAME}__${site.name}`
+}
+
+/**
  * What the quick view shows: `true` (every fieldset of the change form, read-only), a list of field names, or
  * `{ fieldsets: [...] }` naming fieldsets by name or index.
  */
@@ -26,14 +34,15 @@ export function quickViewOption(modelAdmin: unknown): QuickViewOption | null {
 }
 
 /**
- * The quick view URL of one object, or null when the admin has none or `themeUrls()` is not installed.
+ * The quick view URL of one object on its admin's site, or null when the admin has none or `themeUrls(site)` is
+ * not installed for that site.
  * `preserved` (the changelist's query) travels as `_changelist_filters`, so actions return to the same list.
  */
 export function quickViewUrl(modelAdmin: any, pk: unknown, preserved = ''): string | null {
   if (!quickViewOption(modelAdmin) || pk === undefined || pk === null) return null
   const meta = modelAdmin.model?._meta
   try {
-    const url = reverse(QUICK_VIEW_URL_NAME, {
+    const url = reverse(quickViewUrlName(modelAdmin.adminSite), {
       app_label: meta.appLabel,
       model_name: meta.modelName,
       object_id: quote(pk),

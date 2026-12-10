@@ -1,8 +1,9 @@
 // List tabs (ModelAdmin.listTabs), quick view (ModelAdmin.quickView), the change form's side column
 // (ModelAdmin.changeformSidebar) and markup cells on small screens.
-import { admin, display, setAdminTheme } from '@ghuri/admin'
+import { AdminSite, admin, display, setAdminTheme } from '@ghuri/admin'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { AdminThemeConfig } from '../src/index'
+import { AdminThemeConfig, quickViewUrl } from '../src/index'
+import { staffSite } from './app/admin'
 import { Event, Post } from './app/models'
 import { APPS, setupSite } from './helpers'
 
@@ -12,6 +13,8 @@ let workshop: Event
 const eventAdmin = () => admin.site.getModelAdmin(Event) as any
 const postAdmin = () => admin.site.getModelAdmin(Post) as any
 const listDisplay = ['title', 'kind', 'seats', 'live']
+// An admin on a site with no themeUrls() in the URLconf.
+const otherAdmin = { quickView: true, model: Post, adminSite: new AdminSite({ name: 'unmounted' }) }
 
 beforeAll(async () => {
   setAdminTheme(null)
@@ -182,6 +185,29 @@ describe('quick view', () => {
     expect(await (await s.client.get('/admin/static/admin-theme.js')).text()).toContain(
       "type: 'ga-quick-key'",
     )
+  })
+
+  it('links each site’s rows to that site’s quick view', async () => {
+    const staffPost = staffSite.getModelAdmin(Post) as any
+    postAdmin().quickView = ['title']
+    staffPost.quickView = ['title', 'slug']
+    try {
+      const post = await Post.objects.create({ title: 'Two sites', slug: 'two-sites' })
+      const own = (await s.text('/admin/blog/post/')).body
+      expect(own).toContain(`<tr data-ga-quick-url="/admin/quick-view/blog/post/${post.pk}/">`)
+      const staff = (await s.text('/staff/blog/post/')).body
+      expect(staff).toContain(`<tr data-ga-quick-url="/staff/quick-view/blog/post/${post.pk}/">`)
+      // Served by the staff site, with the staff admin's options.
+      const page = await s.text(`/staff/quick-view/blog/post/${post.pk}/`)
+      expect(page.status).toBe(200)
+      expect(page.body).toContain('<dt>Slug</dt>')
+      expect((await s.text(`/admin/quick-view/blog/post/${post.pk}/`)).body).not.toContain('<dt>Slug</dt>')
+      // A site whose themeUrls() is not mounted gets no quick view links.
+      expect(quickViewUrl(otherAdmin, post.pk)).toBeNull()
+    } finally {
+      delete postAdmin().quickView
+      delete staffPost.quickView
+    }
   })
 
   it('answers 404 without quickView, for an unknown model or object', async () => {

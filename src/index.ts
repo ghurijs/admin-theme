@@ -18,6 +18,7 @@ export {
   quickView,
   quickViewOption,
   quickViewUrl,
+  quickViewUrlName,
 } from './components/quickview'
 export { acceptHint, fileLimitsHint, humanSize } from './components/widgets'
 export {

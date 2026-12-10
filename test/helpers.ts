@@ -42,6 +42,7 @@ export async function setupSite(installedApps: unknown[]) {
     ROOT_URLCONF: [
       path('admin/', include(themeUrls())),
       path('admin/', admin.site.urls),
+      path('staff/', include(themeUrls(staffSite))),
       path('staff/', staffSite.urls),
     ],
     PASSWORD_HASHERS: [new PBKDF2PasswordHasher({ iterations: 1000 })],

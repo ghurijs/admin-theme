@@ -1,7 +1,7 @@
 // The theme's own views, for the project's URLconf.
 import { type AdminSite, admin } from '@ghuri/admin'
 import { include, path, type UrlEntry } from '@ghuri/core'
-import { QUICK_VIEW_URL_NAME, quickView } from './components/quickview'
+import { quickView, quickViewUrlName } from './components/quickview'
 import { reportUrls } from './reports'
 import { UPLOAD_URL_NAME, uploadImageView } from './uploads'
 
@@ -24,7 +24,7 @@ export function themeUrls(site: AdminSite = admin.site): UrlEntry[] {
     path(
       'quick-view/<str:app_label>/<str:model_name>/<str:object_id>/',
       site.adminView((c) => quickView(site, c)),
-      { name: QUICK_VIEW_URL_NAME },
+      { name: quickViewUrlName(site) },
     ),
   ]
 }

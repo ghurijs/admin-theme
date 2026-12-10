@@ -360,7 +360,9 @@ class OrderAdmin extends ModelAdmin<Order> {
   It opens in a side drawer, or a sheet from the bottom on phones. ↑ ↓ move to the previous / next row, Esc
   closes. An action run from it returns to the list with its message, keeping the list's search, filters, tab and
   page (so does "Open full page"). The page is
-  `<admin>/quick-view/<app>/<model>/<id>/`, framed from the admin's own origin only.
+  `<admin>/quick-view/<app>/<model>/<id>/`, framed from the admin's own origin only. On a custom `AdminSite`, mount
+  `themeUrls(mySite)` too: each site has its own quick-view URL name (`quickViewUrlName(site)`), so its rows link
+  to its own quick view, with its own admin's options.
 - **Side column** (`changeformSidebar`): fieldsets by name, shown beside the form from 1280px and sticky while you
   scroll; below that they follow the form. Their labels sit above their fields.
 - **Markup cells.** A `listDisplay` callable that returns markup is laid out as a block on phones, without the
@@ -467,7 +469,7 @@ Two slots keep `@ghuri/admin`'s default component:
   `ListSummaryQuery`.
 - URLs: `themeUrls` (report pages, the image upload and quick views).
 - List tabs and quick view: `ListTabs`, `listTabsOption`, `quickView`, `quickViewOption`, `quickViewUrl`,
-  `QuickViewPage`, `QUICK_VIEW_URL_NAME`, and the types `ListTabsOption`, `QuickViewOption`, `QuickViewPageProps`.
+  `QuickViewPage`, `QUICK_VIEW_URL_NAME`, `quickViewUrlName`, and the types `ListTabsOption`, `QuickViewOption`, `QuickViewPageProps`.
 - Image uploads: `uploadImageView`, `uploadUrl`, `uploadSettings`, `UPLOAD_URL_NAME`, `UPLOAD_FORMATS`, and the
   type `MarkdownUploadSettings`.
 - Report pages: `reportUrls`, `reportPages`, `reportUrl`, `canViewReport`, `ReportPageView`, `REPORT_URL_NAME`,
