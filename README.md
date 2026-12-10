@@ -351,12 +351,15 @@ class OrderAdmin extends ModelAdmin<Order> {
 ```
 
 - **List tabs** use the field's own list-filter lookup (`status__exact`), so a tab and the filter agree, and htmx
-  updates them with the list. Counts cover every row matching the search, whatever the other filters. `choices`
-  picks and orders the tabs; give `[value, label]` to relabel one. Leave the field out of `listFilter`.
+  updates them with the list. A tab's count is what that tab would show: the search and every other active filter
+  apply, only the tab's own lookup is left out. `choices` picks and orders the tabs; give `[value, label]` to
+  relabel one. Leave the field out of `listFilter`. The field must exist and have `choices`, or the change list
+  raises `ImproperlyConfigured`.
 - **Quick view** needs `themeUrls()` in the URLconf. It shows the named fields (model fields or `listDisplay`
   callables, read-only; empty ones are left out) under the object's `actionsDetail` and an "Open full page" link.
   It opens in a side drawer, or a sheet from the bottom on phones. ↑ ↓ move to the previous / next row, Esc
-  closes. An action run from it returns to the list with its message. The page is
+  closes. An action run from it returns to the list with its message, keeping the list's search, filters, tab and
+  page (so does "Open full page"). The page is
   `<admin>/quick-view/<app>/<model>/<id>/`, framed from the admin's own origin only.
 - **Side column** (`changeformSidebar`): fieldsets by name, shown beside the form from 1280px and sticky while you
   scroll; below that they follow the form. Their labels sit above their fields.
@@ -446,8 +449,9 @@ Two slots keep `@ghuri/admin`'s default component:
 - `AdminThemeConfig`: the app config. Its `ready()` calls `setAdminTheme(adminTheme)`. It requires `AdminConfig`.
 - `adminTheme`: the `AdminTheme`. Use it for `site.theme = adminTheme` or as the base in
   `createTheme(overrides, adminTheme)`.
-- `ADMIN_THEME_CSS` / `ADMIN_THEME_CSS_FILE`, and `ADMIN_THEME_JS` / `ADMIN_THEME_JS_FILE`: the assets and their
-  static names.
+- `ADMIN_THEME_CSS` / `ADMIN_THEME_CSS_FILE`, `ADMIN_THEME_JS` / `ADMIN_THEME_JS_FILE`, and
+  `ADMIN_THEME_BOOT_FILE` (the light / dark boot script, loaded before first paint): the assets and their static
+  names. The theme renders no inline scripts, so it runs under a `script-src 'self'` Content Security Policy.
 - Icons: `Icon`, `LUCIDE`, `modelIcon`, `appIcon`, `guessModelIcon`, `MODEL_ICON_GUESSES`, `APP_ICON_GUESSES`,
   `FALLBACK_ICON`.
 - Tabs: `resolveTabs`, `tabsOption`, and the types `TabSpec`, `TabsOption`, `ResolvedTab`.

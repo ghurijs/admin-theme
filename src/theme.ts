@@ -2,7 +2,16 @@
 import { type AdminTheme, createTheme } from '@ghuri/admin'
 import { ChangeFormPage, Fieldset, InlineFormset, SubmitRow } from './components/changeform'
 import { ChangeListPage } from './components/changelist'
-import { AppList, Breadcrumbs, CSS_FILE, JS_FILE, MessageList, Page } from './components/layout'
+import {
+  AppList,
+  BOOT_FILE,
+  Breadcrumbs,
+  CSS_FILE,
+  JS_FILE,
+  MessageList,
+  Page,
+  THEME_BOOT,
+} from './components/layout'
 import {
   ActionConfirmationPage,
   AppIndexPage,
@@ -25,6 +34,8 @@ import { ADMIN_THEME_JS } from './static/js'
 export const ADMIN_THEME_CSS_FILE = CSS_FILE
 /** Name of the theme's script, served at `<admin>/static/admin-theme.js`. */
 export const ADMIN_THEME_JS_FILE = JS_FILE
+/** Name of the light / dark boot script, served at `<admin>/static/admin-theme-boot.js` and loaded before paint. */
+export const ADMIN_THEME_BOOT_FILE = BOOT_FILE
 
 /**
  * The Tailwind admin theme. Every page component is replaced except `DeleteSelectedConfirmationPage`, which
@@ -61,5 +72,6 @@ export const adminTheme: AdminTheme = createTheme({
   static: {
     [CSS_FILE]: ADMIN_THEME_CSS,
     [JS_FILE]: ADMIN_THEME_JS,
+    [BOOT_FILE]: THEME_BOOT,
   },
 })

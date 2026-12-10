@@ -638,7 +638,9 @@ function RowActions({ row, title, quickUrl }: { row: ResultRow; title: Child; qu
 function ResultsTable({ props }: { props: ChangeListPageProps }) {
   const { ErrorList } = props.ctx.theme
   const ma = props.cl.modelAdmin
-  const quickUrls = props.rows.map((r) => (props.cl.isPopup ? null : quickViewUrl(ma, r.pk)))
+  const quickUrls = props.rows.map((r) =>
+    props.cl.isPopup ? null : quickViewUrl(ma, r.pk, props.preservedFilters),
+  )
   const withActions = props.rows.some((r, i) => r.actions?.length || quickUrls[i])
   return (
     <div class="results ga-table-scroll">

@@ -25,16 +25,20 @@ export function quickViewOption(modelAdmin: unknown): QuickViewOption | null {
   return null
 }
 
-/** The quick view URL of one object, or null when the admin has none or `themeUrls()` is not installed. */
-export function quickViewUrl(modelAdmin: any, pk: unknown): string | null {
+/**
+ * The quick view URL of one object, or null when the admin has none or `themeUrls()` is not installed.
+ * `preserved` (the changelist's query) travels as `_changelist_filters`, so actions return to the same list.
+ */
+export function quickViewUrl(modelAdmin: any, pk: unknown, preserved = ''): string | null {
   if (!quickViewOption(modelAdmin) || pk === undefined || pk === null) return null
   const meta = modelAdmin.model?._meta
   try {
-    return reverse(QUICK_VIEW_URL_NAME, {
+    const url = reverse(QUICK_VIEW_URL_NAME, {
       app_label: meta.appLabel,
       model_name: meta.modelName,
       object_id: quote(pk),
     })
+    return preserved ? `${url}?${new URLSearchParams({ _changelist_filters: preserved })}` : url
   } catch {
     return null
   }
@@ -136,12 +140,6 @@ export function QuickViewPage(p: QuickViewPageProps) {
             )
           })}
         </main>
-        <script
-          dangerouslySetInnerHTML={{
-            // Links in the frame open over the whole page; ↑ ↓ and Esc go to the drawer in the parent.
-            __html: `document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&!a.target)a.target='_top'});document.addEventListener('keydown',function(e){if(['ArrowUp','ArrowDown','Escape'].indexOf(e.key)<0||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(window.parent!==window){e.preventDefault();window.parent.postMessage({type:'ga-quick-key',key:e.key},location.origin)}});`,
-          }}
-        />
       </body>
     </html>
   )
@@ -162,23 +160,29 @@ export async function quickView(site: AdminSite, c: Context): Promise<Response> 
   if (!obj) throw new Http404('No such object.')
   if (!(await ma.hasViewOrChangePermission(c, obj))) throw new PermissionDenied()
   const ctx = await site.eachContext(c)
+  const preserved = new URL(c.req.url).searchParams.get('_changelist_filters') ?? ''
+  // From the row: the action returns to the change list, with its search, filters, tab and page.
+  const query = new URLSearchParams({
+    _from: 'row',
+    ...(preserved ? { _changelist_filters: preserved } : {}),
+  })
   const actions = (await ma.getObjectActions(c, 'detail', obj)).map((a: any) => ({
     description: a.description,
     primary: !!a.primary,
     icon: a.icon ?? null,
     confirm: a.confirm ?? null,
-    // From the row: the action returns to the change list, which is where the quick view was opened.
-    url: `${site.reverse(`${ma.urlInfo}_action`, { object_id: quote(obj.pk), action: a.name })}?_from=row`,
+    url: `${site.reverse(`${ma.urlInfo}_action`, { object_id: quote(obj.pk), action: a.name })}?${query}`,
   }))
   actions.sort((a: any, b: any) => Number(b.primary) - Number(a.primary))
   const changeUrl = site.tryReverse(`${ma.urlInfo}_change`, { object_id: quote(obj.pk) })
+  const fullPageUrl = changeUrl ? ma.addPreservedFilters(changeUrl, preserved) : null
   const res = await site.render(
     c,
     <QuickViewPage
       ctx={ctx}
       title={String(obj)}
       subtitle={model._meta.verboseName}
-      changeUrl={changeUrl}
+      changeUrl={fullPageUrl}
       actions={actions}
       sections={await sections(c, ma, obj, option)}
     />,

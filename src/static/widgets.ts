@@ -796,6 +796,21 @@ export const ADMIN_THEME_WIDGETS_JS = `
     openQuick(row);
   });
 
+  // ---- inside the quick-view frame: links open over the whole page; ↑ ↓ and Esc go to the drawer ---------
+  if (document.body && document.body.classList.contains('ga-quick')) {
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (a && !a.target) a.target = '_top';
+    });
+    document.addEventListener('keydown', function (e) {
+      if (['ArrowUp', 'ArrowDown', 'Escape'].indexOf(e.key) < 0 || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (window.parent !== window) {
+        e.preventDefault();
+        window.parent.postMessage({ type: 'ga-quick-key', key: e.key }, window.location.origin);
+      }
+    });
+  }
+
   // ---- row menus: the table scrolls sideways, so its menus are placed fixed over the page -------------
   document.addEventListener('toggle', function (e) {
     var d = e.target;

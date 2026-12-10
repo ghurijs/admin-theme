@@ -89,7 +89,7 @@ export {
 export { ADMIN_THEME_JS } from './static/js'
 export { ADMIN_THEME_LIB } from './static/lib'
 export { type ResolvedTab, resolveTabs, tabsOption } from './tabs'
-export { ADMIN_THEME_CSS_FILE, ADMIN_THEME_JS_FILE, adminTheme } from './theme'
+export { ADMIN_THEME_BOOT_FILE, ADMIN_THEME_CSS_FILE, ADMIN_THEME_JS_FILE, adminTheme } from './theme'
 export {
   DEFAULT_UPLOAD_DIR,
   DEFAULT_UPLOAD_MAX_SIZE,

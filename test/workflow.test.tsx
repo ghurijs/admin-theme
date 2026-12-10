@@ -1,7 +1,7 @@
 // List tabs (ModelAdmin.listTabs), quick view (ModelAdmin.quickView), the change form's side column
 // (ModelAdmin.changeformSidebar) and markup cells on small screens.
 import { admin, display, setAdminTheme } from '@ghuri/admin'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AdminThemeConfig } from '../src/index'
 import { Event, Post } from './app/models'
 import { APPS, setupSite } from './helpers'
@@ -64,6 +64,46 @@ describe('list tabs', () => {
     expect(body).not.toContain('class="ga-list-tab">Meetup')
     expect(body).not.toContain('>Hack day<')
   })
+
+  it('count only what each tab would show: the search and every other active filter apply', async () => {
+    eventAdmin().listTabs = 'kind'
+    let { body } = await s.text('/admin/blog/event/?seats__gte=100')
+    expect(body).toContain('>All<span class="ga-count">2</span>')
+    expect(body).toContain('>Talk<span class="ga-count">1</span>')
+    expect(body).toContain('>Workshop<span class="ga-count">1</span>')
+    // The active tab's own lookup does not narrow the other tabs' counts.
+    body = (await s.text('/admin/blog/event/?seats__gte=100&kind__exact=talk')).body
+    expect(body).toContain('aria-current="page">Talk<span class="ga-count">1</span>')
+    expect(body).toContain('>All<span class="ga-count">2</span>')
+    expect(body).toContain('>Workshop<span class="ga-count">1</span>')
+    eventAdmin().searchFields = ['title']
+    try {
+      body = (await s.text('/admin/blog/event/?q=Key&kind__exact=talk')).body
+      expect(body).toContain('>All<span class="ga-count">1</span>')
+      expect(body).toContain('>Workshop<span class="ga-count">0</span>')
+    } finally {
+      eventAdmin().searchFields = []
+    }
+  })
+
+  it('refuse a field that does not exist or has no choices', async () => {
+    // ImproperlyConfigured: a 500, with the message in the error log instead of an empty tab strip.
+    const errors: unknown[] = []
+    const spy = vi.spyOn(console, 'error').mockImplementation((...a) => void errors.push(...a))
+    try {
+      eventAdmin().listTabs = 'nope'
+      expect((await s.text('/admin/blog/event/')).status).toBe(500)
+      eventAdmin().listTabs = 'title'
+      expect((await s.text('/admin/blog/event/')).status).toBe(500)
+    } finally {
+      spy.mockRestore()
+    }
+    const messages = errors.map((e) => String((e as Error)?.message ?? e)).join('\n')
+    expect(messages).toContain("EventAdmin.listTabs refers to 'nope', which is not a field of Event.")
+    expect(messages).toContain(
+      "EventAdmin.listTabs refers to 'title', which is not a field with choices of Event.",
+    )
+  })
 })
 
 describe('quick view', () => {
@@ -107,6 +147,41 @@ describe('quick view', () => {
     expect(body).toContain('<h2 class="ga-quick-section-title">Publishing</h2>')
     expect(body).not.toContain('<dt>Slug</dt>')
     delete postAdmin().quickView
+  })
+
+  it('keeps the list’s search and filters for the actions and the full page', async () => {
+    eventAdmin().quickView = ['title', 'kind']
+    const { body } = await s.text('/admin/blog/event/?q=Hack&seats__gte=100')
+    const preserved = new URLSearchParams({ _changelist_filters: 'q=Hack&seats__gte=100' }).toString()
+    const url = `/admin/quick-view/blog/event/${workshop.pk}/?${preserved}`
+    expect(body).toContain(`<tr data-ga-quick-url="${url.replace(/&/g, '&amp;')}">`)
+    const quick = (await s.text(url)).body
+    expect(quick).toContain(
+      `formaction="/admin/blog/event/${workshop.pk}/actions/goLive/?_from=row&amp;${preserved.replace(/&/g, '&amp;')}"`,
+    )
+    expect(quick).toContain(
+      `<a href="/admin/blog/event/${workshop.pk}/change/?${preserved.replace(/&/g, '&amp;')}" target="_top"`,
+    )
+    const res = await s.client.post(
+      `/admin/blog/event/${workshop.pk}/actions/goLive/?_from=row&${preserved}`,
+      {
+        form: { csrfmiddlewaretoken: quick.match(/name="csrfmiddlewaretoken" value="([^"]+)"/)![1] },
+      },
+    )
+    expect(res.headers.get('location')).toBe('/admin/blog/event/?q=Hack&seats__gte=100')
+  })
+
+  it('has no inline script (strict Content Security Policy)', async () => {
+    eventAdmin().quickView = true
+    const { body } = await s.text(`/admin/quick-view/blog/event/${talk.pk}/`)
+    expect(body).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>/)
+    expect(body).toMatch(/<script src="\/admin\/static\/admin-theme-boot.js\?v=[^"]+"><\/script>/)
+    const boot = await s.client.get('/admin/static/admin-theme-boot.js')
+    expect(boot.headers.get('content-type')).toContain('javascript')
+    expect(await boot.text()).toContain("localStorage.getItem('ghuri.adminTheme.scheme')")
+    expect(await (await s.client.get('/admin/static/admin-theme.js')).text()).toContain(
+      "type: 'ga-quick-key'",
+    )
   })
 
   it('answers 404 without quickView, for an unknown model or object', async () => {
