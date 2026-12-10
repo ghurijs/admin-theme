@@ -9,11 +9,11 @@ import {
   SessionsConfig,
   User,
 } from '@ghuri/auth'
-import { apps, CsrfMiddleware, createApp, defineSettings, type Env, path } from '@ghuri/core'
+import { apps, CsrfMiddleware, createApp, defineSettings, type Env, include, path } from '@ghuri/core'
 import { createTestClient } from '@ghuri/core/testing'
 import { createTablesForModels, setupTestDatabase } from '@ghuri/orm/testing'
 import { memoryStorage } from '@ghuri/storage'
-import type { AdminThemeSettings } from '../src/index'
+import { type AdminThemeSettings, themeUrls } from '../src/index'
 import { staffSite } from './app/admin'
 import { BlogConfig } from './app/app'
 import { ShopConfig } from './app/shop'
@@ -38,7 +38,12 @@ export async function setupSite(installedApps: unknown[]) {
     SECRET_KEY: 'admin-theme-test-secret',
     INSTALLED_APPS: installedApps as any,
     MIDDLEWARE: [SessionMiddleware, CsrfMiddleware, AuthenticationMiddleware],
-    ROOT_URLCONF: [path('admin/', admin.site.urls), path('staff/', staffSite.urls)],
+    // The theme's views come first: the admin's catch-all would otherwise answer for them.
+    ROOT_URLCONF: [
+      path('admin/', include(themeUrls())),
+      path('admin/', admin.site.urls),
+      path('staff/', staffSite.urls),
+    ],
     PASSWORD_HASHERS: [new PBKDF2PasswordHasher({ iterations: 1000 })],
     ADMIN_THEME: themeSetting,
     STORAGES: { default: media },

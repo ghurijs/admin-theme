@@ -55,7 +55,13 @@
   "peerDependencies": {
     "@ghuri/admin": "^0.1.0-alpha.3",
     "@ghuri/core": "^0.1.0-alpha.0",
+    "@ghuri/storage": "^0.1.0-alpha.0",
     "hono": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@ghuri/storage": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",

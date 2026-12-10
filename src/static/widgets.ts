@@ -396,6 +396,30 @@ export const ADMIN_THEME_WIDGETS_JS = `
     var preview = box.querySelector('[data-ga-md-preview]'), words = box.querySelector('[data-ga-md-words]');
     var tabs = $('[data-ga-md-tab]', box);
     function count() { if (words) words.textContent = String(G.md.wordCount(ta.value)); }
+    // The toolbar edits with setRangeText, which empties the browser's own undo history, so the editor keeps one.
+    function snap() { return { v: ta.value, s: ta.selectionStart, e: ta.selectionEnd }; }
+    var hist = G.md.history(snap()), typedAt = 0, viaCmd = false;
+    var undoBtn = box.querySelector('[data-ga-md-cmd="undo"]'), redoBtn = box.querySelector('[data-ga-md-cmd="redo"]');
+    function syncHistory() {
+      if (undoBtn) undoBtn.disabled = !hist.canUndo();
+      if (redoBtn) redoBtn.disabled = !hist.canRedo();
+    }
+    function restore(st) {
+      typedAt = 0;
+      if (st) { ta.value = st.v; ta.setSelectionRange(st.s, st.e); fire(ta); }
+      ta.focus(); syncHistory();
+    }
+    ta.addEventListener('beforeinput', function (e) {
+      if (e.inputType === 'historyUndo') { e.preventDefault(); restore(hist.undo()); return; }
+      if (e.inputType === 'historyRedo') { e.preventDefault(); restore(hist.redo()); return; }
+      hist.record(snap(), false); // same text: only notes where the caret was before the edit
+    });
+    ta.addEventListener('input', function () {
+      var now = Date.now(), merge = !viaCmd && now - typedAt < 800;
+      hist.record(snap(), merge);
+      typedAt = viaCmd ? 0 : now;
+      syncHistory();
+    });
     function surround(before, after, placeholder) {
       var s = ta.selectionStart, e = ta.selectionEnd, v = ta.value, sel = v.slice(s, e) || placeholder;
       ta.setRangeText(before + sel + after, s, e, 'end');
@@ -424,18 +448,101 @@ export const ADMIN_THEME_WIDGETS_JS = `
         var sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
         if (sel.indexOf('\\n') !== -1) surround('\\n\`\`\`\\n', '\\n\`\`\`\\n', ''); else surround('\`', '\`', 'code');
       },
-      image: function () { surround('![', '](https://)', 'description'); },
+      image: function () { if (uploadTo && picker) picker.click(); else surround('![', '](https://)', 'description'); },
+      undo: function () { restore(hist.undo()); },
+      redo: function () { restore(hist.redo()); },
     };
+    function run(cmd) {
+      if (cmd === 'undo' || cmd === 'redo') { cmds[cmd](); return; }
+      hist.record(snap(), false);
+      viaCmd = true;
+      try { cmds[cmd](); } finally { viaCmd = false; }
+    }
     $('[data-ga-md-cmd]', box).forEach(function (b) {
-      b.addEventListener('click', function () { setTab('write'); cmds[b.getAttribute('data-ga-md-cmd')](); });
+      b.addEventListener('click', function () { setTab('write'); run(b.getAttribute('data-ga-md-cmd')); });
     });
     ta.addEventListener('keydown', function (e) {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
-      var k = e.key.toLowerCase(), cmd = k === 'b' ? 'bold' : k === 'i' ? 'italic' : k === 'k' ? 'link' : null;
+      var k = e.key.toLowerCase();
+      var cmd = k === 'b' ? 'bold' : k === 'i' ? 'italic' : k === 'k' ? 'link'
+        : k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : k === 'y' && e.ctrlKey && !e.metaKey ? 'redo' : null;
       if (!cmd) return;
       e.preventDefault(); e.stopPropagation();
-      cmds[cmd]();
+      run(cmd);
     });
+    syncHistory();
+    // Image uploads: the Image button, a drop and a paste send the file to the theme's upload view and put
+    // its Markdown in the text. A placeholder holds the place meanwhile.
+    var uploadTo = box.getAttribute('data-ga-md-upload'), maxSize = Number(box.getAttribute('data-ga-md-max')) || 0;
+    var status = box.querySelector('[data-ga-md-status]'), picker = null, uploads = 0, pending = 0;
+    var IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+    function say(text, bad) {
+      if (!status) return;
+      status.textContent = text || '';
+      status.classList.toggle('is-error', !!bad);
+    }
+    function edit(text, from, to, mode) {
+      viaCmd = true;
+      try { ta.setRangeText(text, from, to, mode); fire(ta); } finally { viaCmd = false; }
+    }
+    function swap(mark, text) {
+      var at = ta.value.indexOf(mark);
+      if (at === -1) return false; // the placeholder was edited away: leave the text alone
+      hist.record(snap(), false);
+      edit(text, at, at + mark.length, 'preserve');
+      return true;
+    }
+    function uploadImage(file) {
+      if (IMAGE_TYPES.indexOf(file.type) === -1) { say('Only PNG, JPEG, GIF and WebP images can be uploaded.', true); return; }
+      if (maxSize && file.size > maxSize) { say('The image is larger than ' + (Math.round(maxSize / 104857.6) / 10) + ' MB.', true); return; }
+      var alt = String(file.name || 'image').replace(/\\.[^.]*$/, '').replace(/[\\[\\]\\s]+/g, ' ').trim() || 'image';
+      var mark = '![Uploading ' + alt + '… #' + (++uploads) + ']()';
+      hist.record(snap(), false);
+      var s = ta.selectionStart, lead = s > 0 && ta.value.charAt(s - 1) !== '\\n' ? '\\n' : '';
+      edit(lead + mark + '\\n', s, ta.selectionEnd, 'end');
+      pending++; say('Uploading…');
+      var form = new FormData(); form.append('file', file);
+      var token = ta.form && ta.form.querySelector('[name="csrfmiddlewaretoken"]');
+      fetch(uploadTo, { method: 'POST', body: form, credentials: 'same-origin', headers: { 'X-CSRFToken': token ? token.value : '', Accept: 'application/json' } })
+        .then(function (res) {
+          return res.json().then(function (data) { return { ok: res.ok, data: data }; }, function () { return { ok: false, data: {} }; });
+        }, function () { return { ok: false, data: { error: 'The upload failed. Check your connection and try again.' } }; })
+        .then(function (r) {
+          pending--;
+          if (r.ok && r.data && r.data.url) {
+            swap(mark, '![' + alt + '](' + String(r.data.url).replace(/[()\\s]/g, encodeURIComponent) + ')');
+            if (!pending) say('');
+          } else {
+            swap(mark + '\\n', '') || swap(mark, '');
+            say((r.data && r.data.error) || 'The upload failed.', true);
+          }
+        });
+    }
+    function images(list) { return Array.prototype.filter.call(list || [], function (f) { return f.type.indexOf('image/') === 0; }); }
+    if (uploadTo) {
+      picker = document.createElement('input');
+      picker.type = 'file'; picker.accept = IMAGE_TYPES.join(','); picker.multiple = true; picker.hidden = true;
+      picker.setAttribute('aria-label', 'Upload images');
+      box.appendChild(picker);
+      picker.addEventListener('change', function () { ta.focus(); images(picker.files).forEach(uploadImage); picker.value = ''; });
+      ta.addEventListener('dragover', function (e) {
+        if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') !== -1) { e.preventDefault(); box.classList.add('is-drop'); }
+      });
+      ta.addEventListener('dragleave', function () { box.classList.remove('is-drop'); });
+      ta.addEventListener('drop', function (e) {
+        box.classList.remove('is-drop');
+        var files = images(e.dataTransfer && e.dataTransfer.files);
+        if (!files.length) return;
+        e.preventDefault(); ta.focus(); files.forEach(uploadImage);
+      });
+      ta.addEventListener('paste', function (e) {
+        var files = images(e.clipboardData && e.clipboardData.files);
+        if (!files.length) return;
+        e.preventDefault(); files.forEach(uploadImage);
+      });
+      var imageBtn = box.querySelector('[data-ga-md-cmd="image"]');
+      if (imageBtn) { imageBtn.title = 'Upload image'; imageBtn.setAttribute('aria-label', 'Upload image'); }
+    }
     function setTab(which) {
       tabs.forEach(function (t) { var on = t.getAttribute('data-ga-md-tab') === which; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
       var pv = which === 'preview';
@@ -447,6 +554,7 @@ export const ADMIN_THEME_WIDGETS_JS = `
       preview.hidden = !pv;
       ta.classList.toggle('hidden', pv);
       $('[data-ga-md-cmd]', box).forEach(function (b) { b.disabled = pv; });
+      if (!pv) syncHistory();
     }
     tabs.forEach(function (t, i) {
       t.addEventListener('click', function () { setTab(t.getAttribute('data-ga-md-tab')); });

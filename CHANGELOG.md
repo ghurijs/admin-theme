@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- Dashboard widgets: `progress` (bars against a total) and `tracker` (one coloured square per item). Charts gain
+  the kinds `area` and `donut`, and `stacked: true` for bar charts with up to five series. Stat cards take a
+  `sparkline`.
+- Dashboard `filters`: selectors beside the period, passed to every widget's function as `filters[key]`.
+- `listCharts` on a `ModelAdmin`: numbers and a chart above the change list, computed on the filtered rows and
+  updated with them. The strip can be hidden, remembered per model.
+- Report pages: `ADMIN_THEME.PAGES` with `themeUrls()` in the URLconf. Each page has a sidebar entry, its own
+  filters and widgets, an optional `permission`, and CSV export for tables marked `exportable`.
+- Image uploads in the Markdown editor: with `themeUrls()` in the URLconf, the Image button, a drop and a paste
+  upload the image through the storage adapter and insert its Markdown. PNG, JPEG, GIF and WebP up to 5 MB, checked
+  by content; `ADMIN_THEME.MARKDOWN_UPLOADS` sets the folder, the limit and the storage, or turns uploads off.
+  `@ghuri/storage` becomes an optional peer dependency.
+- Fixed: undo and redo in the Markdown editor. The toolbar's edits emptied the browser's undo history, so ⌘Z did
+  nothing. The editor now keeps its own: ⌘Z / Ctrl+Z undoes, ⇧⌘Z / Ctrl+Shift+Z / Ctrl+Y redoes, and the toolbar
+  has Undo and Redo buttons. A run of typing is one step.
+- Changed: a `line` chart no longer has the faint fill under its line; use `kind: 'area'` for that.
+
 ## 0.1.0-alpha.5
 
 - Hono 5: the `hono` peer and dev dependency is now `^5.0.0`, and `engines.node` is `>=22.12` (Hono 5 needs it). Apps

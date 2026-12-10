@@ -3417,6 +3417,23 @@ a.ga-pg:hover {
   color: var(--ga-muted);
   font-size: 13px;
 }
+.ga-md-foot {
+  flex-wrap: wrap;
+}
+.ga-md-status {
+  order: 3;
+  flex-basis: 100%;
+}
+.ga-md-status:empty {
+  display: none;
+}
+.ga-md-status.is-error {
+  color: var(--ga-danger-text);
+}
+.ga-md.is-drop textarea {
+  outline: 2px dashed var(--ga-accent);
+  outline-offset: -6px;
+}
 
 /* ---- dashboard ---------------------------------------------------------------------------------- */
 .ga-dash-grid {
@@ -3648,6 +3665,358 @@ a.ga-pg:hover {
 }
 .ga-dash-recent-actions .ga-recent {
   padding: 12px 24px;
+}
+
+/* ---- statistics: series palette, sparkline, stacked bars, donut, progress, tracker ------------------- */
+.ga-s0 {
+  --ga-series: var(--ga-accent);
+}
+.ga-s1 {
+  --ga-series: color-mix(in oklab, var(--ga-accent) 48%, var(--ga-surface));
+}
+.ga-s2 {
+  --ga-series: var(--ga-warning);
+}
+.ga-s3 {
+  --ga-series: var(--ga-info);
+}
+.ga-s4 {
+  --ga-series: color-mix(in oklab, var(--ga-muted) 45%, var(--ga-surface));
+}
+.ga-swatch:is(.ga-s0, .ga-s1, .ga-s2, .ga-s3, .ga-s4) {
+  background: var(--ga-series);
+}
+.ga-bar:is(.ga-s0, .ga-s1, .ga-s2, .ga-s3, .ga-s4) {
+  fill: var(--ga-series);
+}
+g:is(.ga-s0, .ga-s1, .ga-s2, .ga-s3, .ga-s4) > .ga-chart-line {
+  stroke: var(--ga-series);
+}
+.ga-card-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+.ga-card-head-actions:empty {
+  display: none;
+}
+.ga-card-head-actions .ga-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ga-dash-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ga-stat-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+.ga-stat-row .ga-stat-value {
+  margin-top: 0;
+  min-width: 0;
+}
+.ga-spark {
+  width: 96px;
+  height: 32px;
+  flex: none;
+  overflow: visible;
+}
+.ga-spark polyline {
+  fill: none;
+  stroke: var(--ga-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ga-spark.is-good polyline {
+  stroke: var(--ga-success);
+}
+.ga-spark.is-bad polyline {
+  stroke: var(--ga-danger);
+}
+.ga-chart.is-compact {
+  min-height: 0;
+}
+.ga-chart.is-compact .ga-chart-svg {
+  min-height: 64px;
+  height: 72px;
+  flex: none;
+}
+.ga-chart.is-compact .ga-legend {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+}
+.ga-chart.is-compact .ga-chart-ticks {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.ga-donut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 28px;
+}
+.ga-donut-ring {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  flex: none;
+}
+.ga-donut-ring svg {
+  width: 100%;
+  height: 100%;
+}
+.ga-donut-slice {
+  fill: none;
+  stroke: var(--ga-series);
+  stroke-width: 5.5;
+}
+.ga-donut-slice:hover {
+  opacity: 0.85;
+}
+.ga-donut-total {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  line-height: 1.2;
+}
+.ga-donut-total strong {
+  color: var(--ga-fg);
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ga-donut-total span {
+  max-width: 84px;
+  overflow: hidden;
+  color: var(--ga-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ga-donut-legend {
+  flex: 1;
+  min-width: 140px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ga-donut-legend th {
+  padding: 5px 12px 5px 0;
+  color: var(--ga-fg);
+  font-weight: 400;
+  text-align: left;
+}
+.ga-donut-legend th .ga-swatch {
+  display: inline-block;
+  margin-right: 8px;
+}
+.ga-donut-legend td {
+  padding: 5px 0;
+  color: var(--ga-fg);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ga-progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ga-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.ga-progress-label {
+  min-width: 0;
+  color: var(--ga-fg);
+  font-size: 14px;
+}
+.ga-progress-label a:hover {
+  color: var(--ga-accent-text);
+}
+.ga-progress-text {
+  flex: none;
+  color: var(--ga-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ga-progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ga-muted) 16%, var(--ga-surface));
+}
+.ga-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ga-accent);
+}
+.ga-progress-track.is-attention > span {
+  background: var(--ga-warning);
+}
+.ga-progress-track.is-danger > span {
+  background: var(--ga-danger);
+}
+.ga-progress-track.is-success > span {
+  background: var(--ga-success);
+}
+.ga-tracker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ga-tracker-cell {
+  display: block;
+  width: 20px;
+  height: 28px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--ga-muted) 22%, var(--ga-surface));
+}
+a.ga-tracker-cell:hover {
+  opacity: 0.8;
+}
+a.ga-tracker-cell:focus-visible {
+  outline: 2px solid var(--ga-accent);
+  outline-offset: 2px;
+}
+.ga-tracker-cell.is-ok,
+.ga-swatch.is-ok {
+  background: var(--ga-success);
+}
+.ga-tracker-cell.is-warn,
+.ga-swatch.is-warn {
+  background: var(--ga-warning);
+}
+.ga-tracker-cell.is-fail,
+.ga-swatch.is-fail {
+  background: var(--ga-danger);
+}
+.ga-swatch.is-none {
+  background: color-mix(in oklab, var(--ga-muted) 22%, var(--ga-surface));
+}
+.ga-tracker-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 14px;
+  color: var(--ga-muted);
+  font-size: 13px;
+}
+.ga-tracker-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- summary above a change list (ModelAdmin.listCharts) ---------------------------------------------- */
+.ga-list-summary {
+  margin-bottom: 20px;
+}
+.ga-list-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 52px;
+  padding: 10px 24px;
+  cursor: pointer;
+  list-style: none;
+}
+.ga-list-summary-head::-webkit-details-marker {
+  display: none;
+}
+.ga-list-summary[open] > .ga-list-summary-head {
+  border-bottom: 1px solid var(--ga-border);
+}
+.ga-list-summary-scope {
+  color: var(--ga-muted);
+  font-size: 13px;
+}
+.ga-list-summary-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--ga-accent-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.ga-list-summary[open] [data-when="closed"],
+.ga-list-summary:not([open]) [data-when="open"] {
+  display: none;
+}
+.ga-list-summary:not([open]) .ga-list-summary-toggle svg {
+  rotate: 180deg;
+}
+.ga-list-summary-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 24px;
+}
+.ga-list-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+}
+.ga-list-stat dt {
+  color: var(--ga-muted);
+  font-size: 13px;
+}
+.ga-list-stat dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ga-list-stat dd strong {
+  color: var(--ga-fg);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.ga-list-stat dd span {
+  color: var(--ga-muted);
+  font-size: 12px;
+}
+.ga-list-chart {
+  flex: 1;
+  min-width: 0;
+}
+.ga-list-chart-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+@media (min-width: 64rem) {
+  .ga-list-summary-body.has-both {
+    flex-direction: row;
+    align-items: center;
+    gap: 32px;
+  }
+  .ga-list-summary-body.has-both > .ga-list-stats {
+    flex: none;
+    max-width: 46%;
+    padding-right: 32px;
+    border-right: 1px solid var(--ga-border);
+  }
 }
 
 /* phones: the environment badge keeps its colour and dot, the label goes to screen readers only */

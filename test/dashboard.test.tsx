@@ -94,8 +94,10 @@ describe('the dashboard', () => {
     // stats
     expect(body).toMatch(/<p class="ga-stat-value"><a href="\/admin\/blog\/post\/">1<\/a><\/p>/)
     expect(body).toMatch(/class="ga-trend is-good">.*?\+12\.4%/s)
-    expect(body).toMatch(/BDT 8\.42L<\/p><div class="ga-stat-foot"><span class="ga-trend is-bad">.*?-3\.2%/s)
-    expect(body).toMatch(/>10<\/p><div class="ga-stat-foot"><span class="ga-trend is-good">/)
+    expect(body).toMatch(
+      /BDT 8\.42L<\/p><\/div><div class="ga-stat-foot"><span class="ga-trend is-bad">.*?-3\.2%/s,
+    )
+    expect(body).toMatch(/>10<\/p><\/div><div class="ga-stat-foot"><span class="ga-trend is-good">/)
     expect(body).toContain('needs attention')
     // chart: SVG bars, a legend, ticks and a data table for screen readers
     expect(body).toContain('class="ga-chart-svg"')
@@ -148,7 +150,7 @@ describe('the dashboard', () => {
 })
 
 describe('Chart', () => {
-  it('draws lines with an area for the main series', () => {
+  it('draws a plain line, and fills under it as an area', () => {
     const html = String(
       <Chart
         id="c"
@@ -158,7 +160,16 @@ describe('Chart', () => {
       />,
     )
     expect(html).toContain('<polyline points="150,124 450,8"')
-    expect(html).toContain('class="ga-chart-area"')
+    expect(html).not.toContain('class="ga-chart-area"')
     expect(html).not.toContain('ga-legend')
+    const area = String(
+      <Chart
+        id="c"
+        title="Visits"
+        kind="area"
+        data={{ labels: ['a', 'b'], series: [{ label: 'Now', values: [1, 2] }] }}
+      />,
+    )
+    expect(area).toContain('<polygon points="150,240 150,124 450,8 450,240" class="ga-chart-area"')
   })
 })

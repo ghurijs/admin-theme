@@ -11,12 +11,14 @@ import {
   CsrfInput,
   type DateHierarchyView,
   type FilterForm,
+  IS_POPUP_VAR,
   PAGE_VAR,
   type ResultHeader,
   type ResultRow,
   SEARCH_VAR,
 } from '@ghuri/admin'
 import type { Child } from 'hono/jsx'
+import { Chart, type ChartData, type ChartKind, type Result, settle, statValue } from '../dashboard'
 import { Icon, LUCIDE } from '../icons'
 import { cap, PageHeader } from './layout'
 
@@ -25,6 +27,8 @@ const BOOST = {
   'hx-boost': 'true',
   'hx-target': '#changelist',
   'hx-select': '#changelist',
+  // The summary above the list (ModelAdmin.listCharts) follows the same filters; htmx skips it when absent.
+  'hx-select-oob': '#ga-list-summary',
   'hx-swap': 'outerHTML show:none',
   'hx-push-url': 'true',
 }
@@ -794,6 +798,132 @@ function subtitleFor(props: ChangeListPageProps): string {
   return props.title
 }
 
+// ---- summary above the list (ModelAdmin.listCharts) -------------------------------------------------------
+
+/** What a `listCharts` widget's function receives. */
+export interface ListSummaryQuery {
+  ctx: ChangeListPageProps['ctx']
+  /** The rows the list shows across all its pages: the admin's queryset with the search and filters applied. */
+  queryset: ChangeList['queryset']
+  cl: ChangeList
+}
+export interface ListStat {
+  type: 'stat'
+  title: string
+  data: (q: ListSummaryQuery) => ListStatData | Promise<ListStatData>
+}
+export interface ListStatData {
+  value: string | number
+  /** Small text under the value. */
+  hint?: string
+}
+export interface ListChart {
+  type: 'chart'
+  title: string
+  /** `bar` (default), `line` or `area`. */
+  kind?: Exclude<ChartKind, 'donut'>
+  stacked?: boolean
+  /** Small text beside the title, e.g. "by created at". */
+  hint?: string
+  data: (q: ListSummaryQuery) => ChartData | Promise<ChartData>
+}
+/**
+ * A widget of the summary above a change list. Set them on the admin class:
+ * `listCharts: ListSummaryWidget[] = [{ type: 'stat', title: 'Revenue', data: ({ queryset }) => … }]`.
+ */
+export type ListSummaryWidget = ListStat | ListChart
+
+/** The `listCharts` of the admin behind a change list (none in a popup, where the list is a picker). */
+export function listCharts(cl: ChangeList): ListSummaryWidget[] {
+  if (cl.isPopup || cl.c.req.query(IS_POPUP_VAR) !== undefined) return []
+  const raw = (cl.modelAdmin as { listCharts?: unknown } | undefined)?.listCharts
+  return Array.isArray(raw)
+    ? raw.filter((w) => w && (w.type === 'stat' || w.type === 'chart') && typeof w.data === 'function')
+    : []
+}
+
+async function SummaryStat({ w, data }: { w: ListStat; data: Promise<Result<ListStatData>> }) {
+  const r = await data
+  return (
+    <div class="ga-list-stat">
+      <dt>{w.title}</dt>
+      <dd>
+        {r.ok ? (
+          <>
+            <strong>{statValue(r.value.value)}</strong>
+            {r.value.hint ? <span>{r.value.hint}</span> : null}
+          </>
+        ) : (
+          <span class="text-warning-text">{r.error}</span>
+        )}
+      </dd>
+    </div>
+  )
+}
+
+async function SummaryChart({ w, id, data }: { w: ListChart; id: string; data: Promise<Result<ChartData>> }) {
+  const r = await data
+  return (
+    <div class="ga-list-chart">
+      <p class="ga-list-chart-head">
+        <span id={`${id}-title`} class="font-medium text-fg">
+          {w.title}
+        </span>
+        {w.hint ? <span class="text-muted">{w.hint}</span> : null}
+      </p>
+      {!r.ok ? (
+        <p class="text-warning-text">{r.error}</p>
+      ) : !r.value.series.length || !r.value.labels.length ? (
+        <p class="ga-dash-empty">No data for these rows.</p>
+      ) : (
+        <Chart id={id} data={r.value} kind={w.kind} stacked={w.stacked} title={w.title} compact />
+      )}
+    </div>
+  )
+}
+
+function ListSummary({ props }: { props: ChangeListPageProps }) {
+  const { cl, ctx } = props
+  const widgets = listCharts(cl)
+  if (!widgets.length) return <></>
+  const q: ListSummaryQuery = { ctx, queryset: cl.queryset, cl }
+  const meta = (cl.model as any)?._meta
+  const key = `${meta?.appLabel ?? ''}.${meta?.modelName ?? ''}`
+  const stats = widgets.filter((w): w is ListStat => w.type === 'stat')
+  const charts = widgets.filter((w): w is ListChart => w.type === 'chart')
+  const noun = cl.resultCount === 1 ? props.verboseName : props.verboseNamePlural
+  const narrowed = cl.fullResultCount !== null && cl.resultCount < cl.fullResultCount
+  return (
+    <details id="ga-list-summary" class="ga-card ga-list-summary" open data-ga-summary={key}>
+      <summary class="ga-list-summary-head">
+        <Icon name="chart-column" class="size-4 text-muted" />
+        <span class="ga-card-title">Summary</span>
+        <span class="ga-list-summary-scope">
+          for {cl.resultCount === 1 ? 'the' : `the ${cl.resultCount}`} {noun}
+          {narrowed ? ` matching the search and filters, of ${cl.fullResultCount} in all` : ''}
+        </span>
+        <span class="ga-list-summary-toggle">
+          <span data-when="open">Hide</span>
+          <span data-when="closed">Show</span>
+          <Icon name="chevron-up" class="size-4" />
+        </span>
+      </summary>
+      <div class={`ga-list-summary-body${stats.length && charts.length ? ' has-both' : ''}`}>
+        {stats.length ? (
+          <dl class="ga-list-stats">
+            {stats.map((w) => (
+              <SummaryStat w={w} data={settle(() => w.data(q))} />
+            ))}
+          </dl>
+        ) : null}
+        {charts.map((w, i) => (
+          <SummaryChart w={w} id={`ga-ls${i}`} data={settle(() => w.data(q))} />
+        ))}
+      </div>
+    </details>
+  )
+}
+
 export function ChangeListPage(props: ChangeListPageProps) {
   const { ctx } = props
   const { Page } = ctx.theme
@@ -834,6 +964,7 @@ export function ChangeListPage(props: ChangeListPageProps) {
             {errors === 1 ? 'Please correct the error below.' : 'Please correct the errors below.'}
           </p>
         ) : null}
+        <ListSummary props={props} />
         <div id="content-main">
           <div id="changelist" class={`ga-card ga-changelist${props.filters.length ? ' filtered' : ''}`}>
             <Toolbar props={props} />

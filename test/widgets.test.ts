@@ -1,4 +1,5 @@
 import { admin, setAdminTheme } from '@ghuri/admin'
+import { User } from '@ghuri/auth'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   AdminThemeConfig,
@@ -204,8 +205,9 @@ describe('Markdown fields', () => {
   it('are opt-in through the ModelAdmin `markdown` list', async () => {
     const { body } = await s.text(`/admin/blog/event/${event.pk}/change/`)
     expect(body).toMatch(
-      /<div class="ga-widget ga-widget-textarea ga-widget-markdown"><div class="ga-md" data-ga-md="true">/,
+      /<div class="ga-widget ga-widget-textarea ga-widget-markdown"><div class="ga-md" data-ga-md="true" data-ga-md-upload="\/admin\/uploads\/image\/" data-ga-md-max="5242880">/,
     )
+    expect(body).toMatch(/data-ga-md-cmd="undo".*data-ga-md-cmd="redo".*data-ga-md-cmd="heading"/s)
     expect(body).toMatch(/role="toolbar" aria-label="Formatting" aria-controls="id_notes"/)
     expect(body).toContain('id="id_notes_preview" data-ga-md-preview="true" role="tabpanel"')
     // the other long text stays a plain textarea
@@ -234,5 +236,71 @@ describe('Markdown on a custom admin site', () => {
     expect(body).toMatch(/aria-controls="id_body"/)
     const { body: own } = await s.text(`/admin/blog/post/${post.pk}/change/`)
     expect(own).not.toMatch(/aria-controls="id_body"/)
+  })
+})
+
+describe('Markdown image uploads', () => {
+  const PNG = Uint8Array.from(
+    atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='),
+    (ch) => ch.charCodeAt(0),
+  )
+  const png = (name = 'My photo.png', type = 'image/png') => new File([PNG], name, { type })
+  const upload = (file: File, opts: Record<string, unknown> = {}) =>
+    s.client.post('/admin/uploads/image/', { form: { file }, ...opts })
+
+  it('stores an image under a name of its own and answers with its URL', async () => {
+    const res = await upload(png())
+    expect(res.status).toBe(200)
+    const data = (await res.json()) as { url: string; name: string }
+    expect(data.name).toMatch(/^admin-uploads\/\d{4}\/\d{2}\/[0-9a-f]{16}\.png$/)
+    expect(data.url).toBe(media.storage.url(data.name))
+    expect(await media.storage.exists(data.name)).toBe(true)
+    expect(await media.storage.size(data.name)).toBe(PNG.length)
+  })
+
+  it('goes by the bytes, not by the name or type the browser sent', async () => {
+    // A PNG called .svg with a made-up type is stored as a PNG.
+    const ok = (await (await upload(png('x.svg', 'image/svg+xml'))).json()) as { name: string }
+    expect(ok.name).toMatch(/\.png$/)
+    // An SVG or an HTML page called .png is refused.
+    for (const text of [
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+      '<html>',
+    ]) {
+      const res = await upload(new File([text], 'photo.png', { type: 'image/png' }))
+      expect(res.status).toBe(400)
+      expect(await res.json()).toEqual({ error: 'Only PNG, JPEG, GIF and WebP images can be uploaded.' })
+    }
+  })
+
+  it('refuses a missing, empty or too large file', async () => {
+    expect((await s.client.post('/admin/uploads/image/', { form: { file: 'text' } })).status).toBe(400)
+    expect((await upload(new File([], 'a.png', { type: 'image/png' }))).status).toBe(400)
+    themeSetting.MARKDOWN_UPLOADS = { maxSize: 10, dir: '/pictures/' }
+    const res = await upload(png())
+    expect(res.status).toBe(413)
+    expect(((await res.json()) as { error: string }).error).toMatch(/^The image is larger than /)
+    themeSetting.MARKDOWN_UPLOADS = { dir: '/pictures/' }
+    expect(((await (await upload(png())).json()) as { name: string }).name).toMatch(/^pictures\/\d{4}\//)
+  })
+
+  it('answers to POST only, with the CSRF token, for staff', async () => {
+    expect((await s.client.get('/admin/uploads/image/')).status).toBe(405)
+    expect((await upload(png(), { csrf: false })).status).toBe(403)
+    await s.client.logout()
+    try {
+      const res = await upload(png())
+      expect(res.status).toBe(302)
+      expect(res.headers.get('location')).toContain('/admin/login/')
+    } finally {
+      await s.client.forceLogin(await User.objects.get({ username: 'admin' }))
+    }
+  })
+
+  it('can be turned off: no upload URL on the editor, and the view answers 404', async () => {
+    themeSetting.MARKDOWN_UPLOADS = false
+    const { body } = await s.text(`/admin/blog/event/${event.pk}/change/`)
+    expect(body).toContain('<div class="ga-md" data-ga-md="true">')
+    expect((await upload(png())).status).toBe(404)
   })
 })
