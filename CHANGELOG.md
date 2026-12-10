@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.6
 
 - Dashboard widgets: `progress` (bars against a total) and `tracker` (one coloured square per item). Charts gain
   the kinds `area` and `donut`, and `stacked: true` for bar charts with up to five series. Stat cards take a
