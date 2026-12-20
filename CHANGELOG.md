@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.8
 
 - Fixed: on iOS, focusing a field zoomed the page in and left it zoomed. Fields have 16px text on phones and touch
   screens.
-- Searchable selects work on phones with the `@ghuri/admin` release after 0.1.0-alpha.6, which builds them.
+- Searchable selects work on phones with `@ghuri/admin` 0.1.0-alpha.7, which builds them.
 
 ## 0.1.0-alpha.7
 
