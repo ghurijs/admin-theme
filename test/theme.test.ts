@@ -66,6 +66,12 @@ describe('adminTheme', () => {
     }
   })
 
+  it('gives fields 16px text on touch screens, so iOS Safari does not zoom into them', () => {
+    expect(ADMIN_THEME_CSS).toMatch(
+      /@media[^{]*pointer:\s?coarse[^{]*\{\.ga :is\(input[^{]*select,textarea\)[^{]*\{font-size:16px!important\}/,
+    )
+  })
+
   it('list-editable cells: a checkbox keeps its size and a select is as wide as its options', () => {
     // A checkbox caught by the 100%-wide widget rule stretched into a bar in the changelist (`listEditable`).
     expect(ADMIN_THEME_CSS).toContain(

@@ -4689,3 +4689,12 @@ body:has(.ga-submit) .ga-toasts {
     transform: translateY(100%);
   }
 }
+
+/* ---- touch screens: 16px fields ------------------------------------------------------------------ */
+/* iOS Safari zooms the page into a focused field with smaller text, and stays zoomed. */
+@media (max-width: 39.99rem), (hover: none) and (pointer: coarse) {
+  .ga :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"]), select, textarea),
+  .ga .select-search-toggle {
+    font-size: 16px !important;
+  }
+}

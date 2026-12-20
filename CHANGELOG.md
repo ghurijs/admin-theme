@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: on iOS, focusing a field zoomed the page in and left it zoomed. Fields have 16px text on phones and touch
+  screens.
+- Searchable selects work on phones with the `@ghuri/admin` release after 0.1.0-alpha.6, which builds them.
+
 ## 0.1.0-alpha.7
 
 - Fixed: with `themeUrls()` mounted for several admin sites, report links, the Markdown editor's upload URL and
